@@ -77,6 +77,8 @@ export function useRoom() {
     },
     [accept],
   );
+  // Rythme d'actualisation : 700 ms, ou celui demandé par le relais Cloudflare.
+  const pollMs = useRef(700);
   const refresh = useCallback(
     async (place: Saved, open = false) => {
       const generation = navigation.current;
@@ -86,6 +88,8 @@ export function useRoom() {
           `/api/werewolf?code=${encodeURIComponent(place.code)}&session=${encodeURIComponent(place.session)}`,
           { cache: 'no-store', signal: AbortSignal.timeout(10000) },
         );
+        const asked = Number(res.headers.get('x-poll-ms'));
+        pollMs.current = asked >= 700 && asked <= 10000 ? asked : 700;
         const data = await res.json();
         if (generation !== navigation.current || attempt !== refreshId.current) return false;
         if (!res.ok) {
@@ -172,7 +176,7 @@ export function useRoom() {
         if (stopped || current !== cycle) return;
         failures = ok ? 0 : failures + 1;
       }
-      timer = setTimeout(tick, failures ? Math.min(8000, 1000 * 2 ** (failures - 1)) : 700);
+      timer = setTimeout(tick, failures ? Math.min(8000, 1000 * 2 ** (failures - 1)) : pollMs.current);
     };
     const wake = () => {
       document.documentElement.dataset.lgHidden = String(document.hidden);
@@ -219,6 +223,8 @@ export function useRoom() {
         ),
         signal: AbortSignal.timeout(12000),
       });
+      // Relais sans réponse du serveur : l'action a pu passer, on garde le même identifiant.
+      if (res.status === 502 || res.status === 504) throw new DOMException('Relais', 'TimeoutError');
       const next = await res.json();
       if (navigation.current !== generation) return;
       if (!res.ok) {

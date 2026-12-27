@@ -53,7 +53,39 @@ GitHub Actions publie l’image à chaque push sur main (`latest`) et à chaque 
 
 PUBLIC_ORIGIN doit être l’adresse exacte ouverte par les joueurs. Le volume /app/data conserve les parties. Une seule instance par volume. Derrière un relais, vois « Relais HTTPS » pour TRUSTED_PROXY_IP : c’est l’adresse du relais vue depuis le conteneur.
 
-## Autre possibilité : Cloudflare Workers et D1
+## Interface sur Cloudflare, serveur de jeu sur Docker
+
+Les joueurs ouvrent uniquement l’adresse Cloudflare. Cloudflare sert les pages, images et vidéos, et relaie /api/werewolf vers ton serveur. Le moteur et la base restent sur ton serveur.
+
+**1. Secret commun.** Génère-le une fois (32 caractères minimum) et ne le mets jamais dans Git :
+
+    openssl rand -hex 32
+
+**2. Cloudflare.** Workers & Pages → créer un Worker depuis le repo GitHub, nommé `loup-garou`. Commande de build : `npm run build`. Commande de déploiement : `npx wrangler deploy`. Le fichier wrangler.jsonc à la racine contient le reste. Puis, dans Settings → Variables and Secrets du Worker (pas dans les variables de build) :
+
+- `BACKEND_URL` (texte) : adresse HTTPS de ton serveur, par exemple https://api-jeu.exemple.fr. Un nom de domaine, pas une adresse IP.
+- `RELAY_SECRET` (secret) : la valeur de l’étape 1.
+- `POLL_MS` (texte, facultatif) : délai entre deux actualisations d’un appareil, 2500 par défaut, de 700 à 10000.
+
+**3. Serveur Docker.** Copie docker-compose.yml sur le serveur, avec un fichier .env à côté :
+
+    PUBLIC_ORIGIN=https://loup-garou.TON-COMPTE.workers.dev
+    RELAY_SECRET=la-valeur-de-l-etape-1
+
+Puis `docker compose up -d`. PUBLIC_ORIGIN est l’adresse Cloudflare ouverte par les joueurs, sans barre finale, et non celle du serveur. Avec un domaine personnalisé sur le Worker, mets ce domaine.
+
+**4. Accès HTTPS au serveur.** Au choix :
+
+- Ton relais HTTPS habituel, vers 127.0.0.1:3000. TRUSTED_PROXY_IP est inutile ici.
+- Un tunnel Cloudflare, sans port à ouvrir (il faut un domaine géré par Cloudflare). Crée un tunnel, ajoute le nom public api-jeu.exemple.fr vers `http://jeu:3000`, mets `TUNNEL_TOKEN=...` dans .env, puis lance `docker compose --profile tunnel up -d`.
+
+Avec RELAY_SECRET, le serveur refuse toute demande d’API qui ne vient pas du Worker : jouer directement sur l’adresse du serveur ne marche pas, c’est voulu.
+
+**Quota.** Le plan gratuit Workers compte 100 000 requêtes par jour. Avec le réglage par défaut, 10 joueurs et un narrateur en consomment environ 15 000 par heure tant que les écrans sont allumés. Augmente POLL_MS pour tenir plus longtemps, baisse-le à 700 avec le plan payant. Les pages, images et vidéos ne comptent pas.
+
+**Dépannage.** « Serveur de jeu non configuré » : variables du Worker absentes ou invalides. « mal relié à Cloudflare » : les deux secrets diffèrent. « Origine non autorisée » : PUBLIC_ORIGIN n’est pas l’adresse ouverte. « La connexion a été interrompue » dès la création d’une salle : BACKEND_URL ne répond pas.
+
+## Autre possibilité : tout sur Cloudflare (Workers et D1)
 
 Utilise le projet complet et une base D1 vide. Depuis la racine :
 

@@ -1,0 +1,28 @@
+# Serveur de jeu derrière Cloudflare. Valeurs à mettre dans un fichier .env voisin,
+# jamais dans Git (voir HEBERGEMENT.md).
+services:
+  jeu:
+    image: ghcr.io/labetelanimal/loup-garou:latest
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?adresse Cloudflare ouverte par les joueurs}
+      RELAY_SECRET: ${RELAY_SECRET:?même secret que sur Cloudflare}
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - donnees:/app/data
+
+  # Facultatif : accès HTTPS sans ouvrir de port sur la box.
+  # docker compose --profile tunnel up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - jeu
+
+volumes:
+  donnees:

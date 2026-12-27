@@ -1,17 +1,19 @@
 import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import { rm } from 'node:fs/promises';
-const outfile = 'tests/werewolf.test.bundle.mjs';
+const names = ['werewolf', 'relay'];
+const outfiles = names.map((name) => `tests/${name}.test.bundle.mjs`);
 try {
   await build({
-    entryPoints: ['tests/werewolf.test.ts'],
+    entryPoints: names.map((name) => `tests/${name}.test.ts`),
     bundle: true,
     format: 'esm',
     platform: 'node',
-    outfile,
+    outdir: 'tests',
+    outExtension: { '.js': '.bundle.mjs' },
   });
-  const child = spawnSync(process.execPath, ['--test', outfile], { stdio: 'inherit' });
+  const child = spawnSync(process.execPath, ['--test', ...outfiles], { stdio: 'inherit' });
   process.exitCode = child.status ?? 1;
 } finally {
-  await rm(outfile, { force: true });
+  for (const outfile of outfiles) await rm(outfile, { force: true });
 }

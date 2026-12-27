@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { extname, resolve, dirname } from 'node:path';
 import { isIP } from 'node:net';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { pageHeaders } from './security.mjs';
 import worker from './worker.js';
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -53,6 +54,13 @@ const normalize = (ip) => (ip?.startsWith('::ffff:') && isIP(ip.slice(7)) === 4 
 const trustedProxy = normalize(process.env.TRUSTED_PROXY_IP);
 if (trustedProxy && !isIP(trustedProxy))
   throw new Error('TRUSTED_PROXY_IP doit être une adresse IP unique.');
+// Interface sur Cloudflare : seul le Worker qui connaît ce secret peut utiliser l'API.
+const relaySecret = process.env.RELAY_SECRET;
+if (relaySecret && relaySecret.length < 32)
+  throw new Error('RELAY_SECRET doit contenir au moins 32 caractères.');
+const digest = (text) => createHash('sha256').update(text).digest();
+const fromRelay = (req) =>
+  timingSafeEqual(digest(String(req.headers['x-relay-secret'] ?? '')), digest(relaySecret));
 createServer(async (req, res) => {
   for (const [name, value] of Object.entries(pageHeaders)) res.setHeader(name, value);
   if (origin.startsWith('https://')) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
@@ -61,11 +69,20 @@ createServer(async (req, res) => {
     if (url.origin !== origin) return res.writeHead(400).end();
     const path = url.pathname;
     if (path === '/api/werewolf') {
+      // Jamais 401, 403 ou 404 ici : l'interface oublierait la place du joueur.
+      if (relaySecret && !fromRelay(req))
+        return res
+          .writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+          .end(JSON.stringify({ error: 'Serveur de jeu mal relié à Cloudflare.' }));
       const headers = new Headers();
       for (const k of ['cookie', 'origin', 'content-type'])
         if (req.headers[k]) headers.set(k, req.headers[k]);
       const remote = normalize(req.socket.remoteAddress);
-      const client = trustedProxy && remote === trustedProxy ? req.headers['x-real-ip'] : remote;
+      const client = relaySecret
+        ? req.headers['x-relay-client-ip']
+        : trustedProxy && remote === trustedProxy
+          ? req.headers['x-real-ip']
+          : remote;
       if (typeof client !== 'string' || !isIP(client)) return res.writeHead(400).end();
       headers.set('cf-connecting-ip', normalize(client));
       let body = '';

@@ -1,0 +1,16 @@
+// Interface seule sur Cloudflare, reliée au serveur Docker (voir HEBERGEMENT.md).
+// La version tout-Cloudflare avec D1 utilise standalone/wrangler.json.
+{
+  "name": "loup-garou",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-05-01",
+  "workers_dev": true,
+  // BACKEND_URL et RELAY_SECRET se règlent dans le tableau de bord Cloudflare.
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./standalone/public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api", "/api/*", "/loup-garou", "/loup-garou/"]
+  }
+}
