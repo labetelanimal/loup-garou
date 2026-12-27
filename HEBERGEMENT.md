@@ -41,6 +41,18 @@ Sans TRUSTED_PROXY_IP, le jeu ignore les en-têtes d’adresse et prend l’IP d
 
 Utilise une base commune à toutes les instances du même site. La clé primaire réserve le code à la création. Si le code est pris, le serveur retire un code au hasard, jusqu’à 16 essais, puis refuse la création au lieu de réutiliser une salle active. Le sixième caractère de chaque nouveau code détecte une substitution ou deux caractères voisins inversés entre salles depuis la V26. Les anciens codes restent acceptés tels quels. Un code expiré peut être attribué à nouveau après nettoyage (7 jours sans action). Un lien d’invitation évite de saisir le code.
 
+## Image Docker (ghcr.io)
+
+GitHub Actions publie l’image à chaque push sur main (`latest`) et à chaque tag `v*` (par exemple `v29.0.0` donne `29.0.0`), pour amd64 et arm64 :
+
+    docker run -d --name loup-garou --restart unless-stopped \
+      -p 3000:3000 \
+      -e PUBLIC_ORIGIN=https://jeu.exemple.fr \
+      -v loup-garou-data:/app/data \
+      ghcr.io/labetelanimal/loup-garou:latest
+
+PUBLIC_ORIGIN doit être l’adresse exacte ouverte par les joueurs. Le volume /app/data conserve les parties. Une seule instance par volume. Derrière un relais, vois « Relais HTTPS » pour TRUSTED_PROXY_IP : c’est l’adresse du relais vue depuis le conteneur.
+
 ## Autre possibilité : Cloudflare Workers et D1
 
 Utilise le projet complet et une base D1 vide. Depuis la racine :

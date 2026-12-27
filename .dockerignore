@@ -1,0 +1,13 @@
+.git
+.github
+.wrangler
+.env*
+.apercu-build
+**/node_modules
+**/data
+apercu
+docs
+tests
+Dockerfile
+.dockerignore
+*.md
