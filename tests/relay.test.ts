@@ -6,7 +6,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import worker from '../cloudflare/worker';
+import worker from '../cloudflare/relay';
 
 // Le vrai serveur Node derrière le vrai relais Cloudflare, sans réseau externe.
 const SITE = 'https://jeu.exemple.fr';

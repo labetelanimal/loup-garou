@@ -593,7 +593,7 @@ function T(e) {
 	return e.config.order = t, e.voteClosed === void 0 && (e.voteClosed = e.resolutionSource === "vote" && e.phase !== "night"), e;
 }
 function E(e) {
-	return j(e) || e.role === "wild" ? "wolf" : e.camp === "solo" && e.power && (e.role === "angel" || e.role === "piper") ? "solo" : "village";
+	return A(e) || e.role === "wild" ? "wolf" : e.camp === "solo" && e.power && (e.role === "angel" || e.role === "piper") ? "solo" : "village";
 }
 function D(e, t) {
 	return {
@@ -678,21 +678,21 @@ function O(e, t) {
 		winner: null
 	};
 }
-function k(e) {
+function ee(e) {
 	w(typeof e == "string", "Choisis un pseudo.");
 	let t = e.normalize("NFKC").replace(/[\u0000-\u001f\u007f<>]/g, "").trim();
 	return w(t.length >= 1 && t.length <= 20, "Le pseudo doit contenir de 1 à 20 caractères."), t;
 }
-function A(e, t, n = !1) {
+function k(e, t, n = !1) {
 	w(typeof t == "string", "Sélectionne un joueur.");
 	let r = e.players.find((e) => e.id === t);
 	return w(r, "Joueur introuvable."), n && w(r.alive, "Ce joueur est déjà mort."), r;
 }
-function j(e) {
+function A(e) {
 	return e.camp === "wolves" || e.role === "whitewolf" && e.camp === "solo";
 }
-var M = (e, t) => e.alive && e.power && e.role === t;
-function N(e, t, n = e.phase === "night" ? `Nuit ${e.night}` : `Jour ${e.day}`) {
+var j = (e, t) => e.alive && e.power && e.role === t;
+function M(e, t, n = e.phase === "night" ? `Nuit ${e.night}` : `Jour ${e.day}`) {
 	e.history.push({
 		id: crypto.randomUUID(),
 		text: t,
@@ -700,14 +700,14 @@ function N(e, t, n = e.phase === "night" ? `Nuit ${e.night}` : `Jour ${e.day}`) 
 		at: Date.now()
 	}), e.history.length > 500 && e.history.shift();
 }
-function P(e, t = !1) {
+function N(e, t = !1) {
 	let { undo: n, checkpoints: r, history: i, ...a } = e;
 	return JSON.stringify({
 		...a,
 		...t ? { checkpoints: r } : {}
 	});
 }
-function ee(e, t) {
+function P(e, t) {
 	let n = JSON.parse(t);
 	return {
 		...n,
@@ -723,13 +723,13 @@ function F(e, t) {
 	};
 }
 function I(e, t) {
-	return t.map((t) => A(e, t).name).join(" et ");
+	return t.map((t) => k(e, t).name).join(" et ");
 }
 function L(t) {
 	return w(typeof t == "string" && e.includes(t), "Rôle inconnu."), t;
 }
 function R(e, t, n = 1, r = n) {
-	return w(Array.isArray(t), "Sélectionne un joueur ou confirme « Aucune action »."), w(t.length > 0 || n === 0, "Aucun choix enregistré. Sélectionne un joueur ou confirme qu’aucune action n’a été effectuée."), w(t.length >= n && t.length <= r && new Set(t).size === t.length, `Sélectionne ${n === r ? n : `${n} à ${r}`} joueur${r > 1 ? "s" : ""} différent${r > 1 ? "s" : ""}.`), t.map((t) => A(e, t, !0));
+	return w(Array.isArray(t), "Sélectionne un joueur ou confirme « Aucune action »."), w(t.length > 0 || n === 0, "Aucun choix enregistré. Sélectionne un joueur ou confirme qu’aucune action n’a été effectuée."), w(t.length >= n && t.length <= r && new Set(t).size === t.length, `Sélectionne ${n === r ? n : `${n} à ${r}`} joueur${r > 1 ? "s" : ""} différent${r > 1 ? "s" : ""}.`), t.map((t) => k(e, t, !0));
 }
 function z(e, t) {
 	e.role = t, e.camp = n[t].camp, e.power = !0;
@@ -789,8 +789,8 @@ function B(t) {
 function ne(e) {
 	let t = [];
 	for (let r of e.config.order) {
-		let i = e.players.filter((e) => M(e, r)), a = "choice";
-		if (r === "wolf" && (i = e.players.filter((e) => e.alive && j(e))), !(r === "thief" && e.thiefDone) && (r !== "cupid" || e.night === 1 && !e.cupidDone) && (r !== "wild" || e.night === 1 && e.model === null)) {
+		let i = e.players.filter((e) => j(e, r)), a = "choice";
+		if (r === "wolf" && (i = e.players.filter((e) => e.alive && A(e))), !(r === "thief" && e.thiefDone) && (r !== "cupid" || e.night === 1 && !e.cupidDone) && (r !== "wild" || e.night === 1 && e.model === null)) {
 			if (r === "sisters") {
 				if (e.night !== 1 && !(e.config.variants.sistersRepeat && (e.night - 1) % 3 == 0)) continue;
 				a = "meeting";
@@ -802,7 +802,7 @@ function ne(e) {
 				kind: a,
 				title: r === "wolf" ? "Appelez les Loups-Garous" : `Appelez ${n[r].name === "Deux Sœurs" ? "les Deux Sœurs" : n[r].name}`
 			}), e.actorRole === r))) {
-				let i = e.players.filter((e) => M(e, "actor"));
+				let i = e.players.filter((e) => j(e, "actor"));
 				i.length && t.push({
 					key: `actor-${r}`,
 					role: r,
@@ -825,7 +825,7 @@ function re(e, t) {
 	return r < 0 || n.length < 2 ? [] : [.../* @__PURE__ */ new Set([n[(r - 1 + n.length) % n.length], n[(r + 1) % n.length]])];
 }
 function ie(e) {
-	if (e.model && !A(e, e.model).alive) for (let t of e.players) M(t, "wild") && !j(t) && (t.camp = "wolves", N(e, `${t.name} devient Loup : son modèle ${A(e, e.model).name} est mort.`, "Transformation"));
+	if (e.model && !k(e, e.model).alive) for (let t of e.players) j(t, "wild") && !A(t) && (t.camp = "wolves", M(e, `${t.name} devient Loup : son modèle ${k(e, e.model).name} est mort.`, "Transformation"));
 }
 var ae = {
 	wolves: "attaque des Loups",
@@ -848,14 +848,14 @@ function H(e, t, r, i) {
 		linked: i
 	}];
 	for (; a.length;) {
-		let t = a.shift(), r = A(e, t.id);
+		let t = a.shift(), r = k(e, t.id);
 		if (!r.alive) continue;
 		if (t.cause === "wolves" && r.role === "elder" && r.power && r.elderHits === 0) {
-			r.elderHits++, N(e, `${r.name}, l’Ancien, résiste à sa première attaque des Loups.`);
+			r.elderHits++, M(e, `${r.name}, l’Ancien, résiste à sa première attaque des Loups.`);
 			continue;
 		}
 		if (t.cause === "wolves" && r.role === "puppeteer" && r.power && r.elderHits === 0) {
-			r.elderHits++, r.mute = !0, e.notes = [...e.notes ?? [], `La marionnette de ${r.name} a été détruite : ${r.name} ne peut plus parler (gestes et vote seulement).`], N(e, `${r.name}, le Marionnettiste, survit : sa marionnette prend le coup. Il devient muet.`);
+			r.elderHits++, r.mute = !0, e.notes = [...e.notes ?? [], `La marionnette de ${r.name} a été détruite : ${r.name} ne peut plus parler (gestes et vote seulement).`], M(e, `${r.name}, le Marionnettiste, survit : sa marionnette prend le coup. Il devient muet.`);
 			continue;
 		}
 		r.alive = !1;
@@ -867,7 +867,7 @@ function H(e, t, r, i) {
 			camp: r.camp,
 			reason: ae[t.cause],
 			...t.linked ? { linked: t.linked } : {}
-		}), N(e, `${r.name} meurt : ${ae[t.cause]}${t.linked ? ` ; amour de ${A(e, t.linked).name}` : ""}.`, t.linked ? "Conséquence" : void 0), i === "angel" && r.camp === "solo" && r.power && (t.cause === "vote" && e.votes === 0 || e.config.variants.angelNight && e.night === 1 && e.phase === "night") && (e.angelWin = r.id, e.angelWinCause = t.cause === "vote" ? "vote" : "night"), i === "hunter" && r.power && !r.shot && e.interrupts.push({
+		}), M(e, `${r.name} meurt : ${ae[t.cause]}${t.linked ? ` ; amour de ${k(e, t.linked).name}` : ""}.`, t.linked ? "Conséquence" : void 0), i === "angel" && r.camp === "solo" && r.power && (t.cause === "vote" && e.votes === 0 || e.config.variants.angelNight && e.night === 1 && e.phase === "night") && (e.angelWin = r.id, e.angelWinCause = t.cause === "vote" ? "vote" : "night"), i === "hunter" && r.power && !r.shot && e.interrupts.push({
 			kind: "hunter",
 			id: r.id
 		}), i === "scapegoat" && r.power && t.cause === "tie" && e.interrupts.push({
@@ -880,7 +880,7 @@ function H(e, t, r, i) {
 			let t = e.players.findIndex((e) => e.id === r.id), n;
 			for (let r = 1; r < e.players.length; r++) {
 				let i = e.players[(t + r) % e.players.length];
-				if (i.alive && j(i)) {
+				if (i.alive && A(i)) {
 					n = i;
 					break;
 				}
@@ -888,7 +888,7 @@ function H(e, t, r, i) {
 			n && (e.deferred.push({
 				id: n.id,
 				due: e.night + 1
-			}), N(e, `${n.name} est contaminé par l’épée rouillée : mort au réveil suivant.`, "Mort différée"));
+			}), M(e, `${n.name} est contaminé par l’épée rouillée : mort au réveil suivant.`, "Mort différée"));
 		}
 		if (i === "elder" && r.power && [
 			"vote",
@@ -899,9 +899,9 @@ function H(e, t, r, i) {
 				id: t.id,
 				cause: "elder"
 			}));
-			e.interrupts = e.interrupts.filter((t) => t.kind === "scapegoat" || A(e, t.id).power), N(e, "L’Ancien a été tué par le Village : les rôles d’origine villageoise perdent leurs pouvoirs.", "Conséquence");
+			e.interrupts = e.interrupts.filter((t) => t.kind === "scapegoat" || k(e, t.id).power), M(e, "L’Ancien a été tué par le Village : les rôles d’origine villageoise perdent leurs pouvoirs.", "Conséquence");
 		}
-		if (e.lovers.includes(r.id)) for (let t of e.lovers) t !== r.id && A(e, t).alive && a.push({
+		if (e.lovers.includes(r.id)) for (let t of e.lovers) t !== r.id && k(e, t).alive && a.push({
 			id: t,
 			cause: "love",
 			linked: r.id
@@ -937,29 +937,29 @@ function U(e, t = !1) {
 		ids: r,
 		key: n
 	});
-	if (e.angelWin) return i("L’Ange", `${A(e, e.angelWin).name} ${e.angelWinCause === "vote" ? "a été éliminé au premier vote du village." : e.angelWinCause === "night" ? "a été éliminé la première nuit." : "a rempli la condition de victoire de l’Ange."}`, [e.angelWin]);
+	if (e.angelWin) return i("L’Ange", `${k(e, e.angelWin).name} ${e.angelWinCause === "vote" ? "a été éliminé au premier vote du village." : e.angelWinCause === "night" ? "a été éliminé la première nuit." : "a rempli la condition de victoire de l’Ange."}`, [e.angelWin]);
 	if (!r.length) return i("Aucun survivant", "Toutes les morts et leurs conséquences ont été résolues : personne ne survit.", []);
-	let a = e.lovers.map((t) => A(e, t)), o = a.length === 2 && a[0].camp !== a[1].camp;
+	let a = e.lovers.map((t) => k(e, t)), o = a.length === 2 && a[0].camp !== a[1].camp;
 	if (o && r.length === 2 && a.every((e) => e.alive)) return i("Les Amoureux", `${I(e, e.lovers)} appartiennent à des camps opposés et sont les deux derniers survivants.`, e.lovers);
 	let s = r.find((e) => e.role === "piper" && e.camp === "solo" && e.power);
 	if (s && r.every((e) => e.id === s.id || e.charmed)) return i("Le Joueur de Flûte", `${s.name} est vivant et tous les autres survivants sont charmés.`, [s.id]);
 	let c = r.find((e) => e.role === "whitewolf" && e.camp === "solo");
-	return c && r.length === 1 ? i("Le Loup Blanc", `${c.name} est le dernier survivant.`, [c.id]) : r.every((e) => e.camp === "wolves") && !(o && a.every((e) => e.alive)) ? i("Les Loups-Garous", "Tous les adversaires de la meute ont été éliminés.", e.players.filter((e) => e.camp === "wolves").map((e) => e.id)) : !r.some((e) => j(e) || e.role === "piper" && e.camp === "solo" && e.power) && !(o && a.every((e) => e.alive)) ? i("Le Village", `Tous les Loups et les adversaires solitaires ont été éliminés. ${r.length} survivant${r.length > 1 ? "s" : ""} au Village.`, e.players.filter((e) => e.camp === "village" || e.role === "angel" && e.camp === "solo").map((e) => e.id)) : null;
+	return c && r.length === 1 ? i("Le Loup Blanc", `${c.name} est le dernier survivant.`, [c.id]) : r.every((e) => e.camp === "wolves") && !(o && a.every((e) => e.alive)) ? i("Les Loups-Garous", "Tous les adversaires de la meute ont été éliminés.", e.players.filter((e) => e.camp === "wolves").map((e) => e.id)) : !r.some((e) => A(e) || e.role === "piper" && e.camp === "solo" && e.power) && !(o && a.every((e) => e.alive)) ? i("Le Village", `Tous les Loups et les adversaires solitaires ont été éliminés. ${r.length} survivant${r.length > 1 ? "s" : ""} au Village.`, e.players.filter((e) => e.camp === "village" || e.role === "angel" && e.camp === "solo").map((e) => e.id)) : null;
 }
 function oe(e) {
-	let t = e.wolfTarget ? A(e, e.wolfTarget) : null;
-	t && (e.witchSave ? (t.role === "elder" && (t.elderHits = 0), N(e, `${t.name} a été attaqué puis sauvé par la Sorcière.`)) : t.id === e.protection ? N(e, `${t.name} a été attaqué mais protégé par le Salvateur.`) : e.infectChoice ? (t.camp = "wolves", t.infected = !0, e.infectUsed = !0, N(e, `${t.name} est infecté et rejoint les Loups en conservant son pouvoir.`, "Transformation")) : H(e, t.id, "wolves")), e.poison && H(e, e.poison, "poison"), e.whiteTarget && H(e, e.whiteTarget, "whitewolf");
+	let t = e.wolfTarget ? k(e, e.wolfTarget) : null;
+	t && (e.witchSave ? (t.role === "elder" && (t.elderHits = 0), M(e, `${t.name} a été attaqué puis sauvé par la Sorcière.`)) : t.id === e.protection ? M(e, `${t.name} a été attaqué mais protégé par le Salvateur.`) : e.infectChoice ? (t.camp = "wolves", t.infected = !0, e.infectUsed = !0, M(e, `${t.name} est infecté et rejoint les Loups en conservant son pouvoir.`, "Transformation")) : H(e, t.id, "wolves")), e.poison && H(e, e.poison, "poison"), e.whiteTarget && H(e, e.whiteTarget, "whitewolf");
 	let n = e.deferred.filter((t) => t.due <= e.night);
 	e.deferred = e.deferred.filter((t) => t.due > e.night);
 	for (let t of n) H(e, t.id, "rust");
-	e.lastProtection = e.protection, e.phase = "resolution", e.resolutionSource = "night", e.interrupts.some((e) => e.kind !== "scapegoat") && (e.villageAwake = !0, F(e, "#ffffff")), e.pending.length || N(e, "Personne ne meurt cette nuit.", `Nuit ${e.night}`);
+	e.lastProtection = e.protection, e.phase = "resolution", e.resolutionSource = "night", e.interrupts.some((e) => e.kind !== "scapegoat") && (e.villageAwake = !0, F(e, "#ffffff")), e.pending.length || M(e, "Personne ne meurt cette nuit.", `Nuit ${e.night}`);
 }
 function se(e) {
-	let t = e.players.filter((t) => M(t, "bear") || e.actorRole === "bear" && M(t, "actor"));
-	e.announcement = [t.some((t) => j(t) || re(e, t.id).some(j)) ? "L’Ours grogne." : t.length ? "L’Ours ne grogne pas." : "", ...e.notes ?? []].filter(Boolean).join(" "), e.notes = [], e.announcement && N(e, e.announcement, "Réveil");
+	let t = e.players.filter((t) => j(t, "bear") || e.actorRole === "bear" && j(t, "actor"));
+	e.announcement = [t.some((t) => A(t) || re(e, t.id).some(A)) ? "L’Ours grogne." : t.length ? "L’Ours ne grogne pas." : "", ...e.notes ?? []].filter(Boolean).join(" "), e.notes = [], e.announcement && M(e, e.announcement, "Réveil");
 	for (let t of e.players) if (t.alive && t.role === "actor" && (e.night >= 3 || !(e.actorCards ?? []).length)) {
 		let n = t.power;
-		z(t, "villager"), t.power = n, N(e, `${t.name}, le Comédien, a joué ses rôles : il devient Simple Villageois.`, "Transformation");
+		z(t, "villager"), t.power = n, M(e, `${t.name}, le Comédien, a joué ses rôles : il devient Simple Villageois.`, "Transformation");
 	}
 	e.actorRole = null, e.phase = "day", e.day = e.night, e.voteClosed = !1, e.voters = e.nextVoters, e.nextVoters = null, e.steps = [], e.cursor = 0, e.checkpoints = [], F(e, "#ffffff");
 }
@@ -969,11 +969,11 @@ function ce(e, t) {
 	w(r, "Toutes les étapes ont été validées."), w(t.key === r.key, "Cette étape a changé. Vérifie le rôle appelé.");
 	let i = t.none === !0;
 	w(i || r.kind === "meeting" || Array.isArray(t.targets) || r.role === "witch" || r.role === "infect" || r.role === "thief" || r.role === "actor", "Aucun choix enregistré. Sélectionne un joueur ou confirme « Aucune action ».");
-	let a = A(e, r.actors[0], !0);
+	let a = k(e, r.actors[0], !0);
 	if (r.role === "actor") {
 		if (!i) {
 			let r = L(t.role);
-			w((e.actorCards ?? []).includes(r), "Ce rôle n’est plus disponible pour le Comédien."), e.actorCards = (e.actorCards ?? []).filter((e) => e !== r), e.actorRole = r, N(e, `${a.name}, le Comédien, joue ${n[r].name} cette nuit.${r === "girl" ? " Il peut entrouvrir les yeux pendant l’appel des Loups." : r === "bear" ? " Le grognement sera calculé au réveil." : ""}`);
+			w((e.actorCards ?? []).includes(r), "Ce rôle n’est plus disponible pour le Comédien."), e.actorCards = (e.actorCards ?? []).filter((e) => e !== r), e.actorRole = r, M(e, `${a.name}, le Comédien, joue ${n[r].name} cette nuit.${r === "girl" ? " Il peut entrouvrir les yeux pendant l’appel des Loups." : r === "bear" ? " Le grognement sera calculé au réveil." : ""}`);
 		}
 	} else if (r.role === "monkey") {
 		if (!i) {
@@ -981,12 +981,12 @@ function ce(e, t) {
 			for (let [t, s] of i.entries()) {
 				w(s.id !== a.id && !o.has(s.id), "Le Singe Savant espionne d’autres joueurs, une seule fois chacun."), o.add(s.id);
 				let c = E(s);
-				if (N(e, `${a.name}, le Singe Savant${r.borrowed ? " (Comédien)" : ""}, espionne ${s.name} : ${n[s.role].name}.`), c !== "village") {
-					if (w(t === i.length - 1, "La chaîne s’arrête dès qu’un Loup ou un solitaire actif est découvert."), c === "wolf") N(e, `${a.name} a découvert un Loup : il meurt.`), H(e, a.id, "monkey");
+				if (M(e, `${a.name}, le Singe Savant${r.borrowed ? " (Comédien)" : ""}, espionne ${s.name} : ${n[s.role].name}.`), c !== "village") {
+					if (w(t === i.length - 1, "La chaîne s’arrête dès qu’un Loup ou un solitaire actif est découvert."), c === "wolf") M(e, `${a.name} a découvert un Loup : il meurt.`), H(e, a.id, "monkey");
 					else {
 						r.borrowed && (e.actorCards = []);
 						let t = a.power;
-						z(a, "villager"), a.power = t, N(e, `${a.name} a découvert un solitaire actif : il devient Simple Villageois.`, "Transformation");
+						z(a, "villager"), a.power = t, M(e, `${a.name} a découvert un solitaire actif : il devient Simple Villageois.`, "Transformation");
 					}
 				}
 			}
@@ -997,71 +997,71 @@ function ce(e, t) {
 			let r = R(e, t.targets)[0];
 			w(r.id !== a.id, "Choisis une autre personne que le Voleur.");
 			let i = r.role, o = r.camp, s = r.power, c = a.camp;
-			[a.elderHits, r.elderHits] = [r.elderHits, a.elderHits], [a.infected, r.infected] = [r.infected, a.infected], [a.shot, r.shot] = [r.shot, a.shot], z(r, "thief"), r.camp = c, z(a, i), a.camp = o, a.power = s, N(e, `${a.name} prend la carte ${n[i].name} de ${r.name}, qui devient Voleur.`, "Échange");
+			[a.elderHits, r.elderHits] = [r.elderHits, a.elderHits], [a.infected, r.infected] = [r.infected, a.infected], [a.shot, r.shot] = [r.shot, a.shot], z(r, "thief"), r.camp = c, z(a, i), a.camp = o, a.power = s, M(e, `${a.name} prend la carte ${n[i].name} de ${r.name}, qui devient Voleur.`, "Échange");
 		}
 		e.thiefDone = !0;
-	} else if (r.role === "cupid") i || (e.lovers = R(e, t.targets, 2).map((e) => e.id), e.loversPending = !0, N(e, `${I(e, e.lovers)} sont amoureux. Faites-les se reconnaître.`)), e.cupidDone = !0;
+	} else if (r.role === "cupid") i || (e.lovers = R(e, t.targets, 2).map((e) => e.id), e.loversPending = !0, M(e, `${I(e, e.lovers)} sont amoureux. Faites-les se reconnaître.`)), e.cupidDone = !0;
 	else if (r.role === "wild") {
 		if (!i) {
 			let n = R(e, t.targets)[0];
-			w(n.id !== a.id, "L’Enfant ne peut pas être son propre modèle."), e.model = n.id, N(e, `${a.name} choisit ${n.name} comme modèle.`);
+			w(n.id !== a.id, "L’Enfant ne peut pas être son propre modèle."), e.model = n.id, M(e, `${a.name} choisit ${n.name} comme modèle.`);
 		}
-	} else if (r.role === "sisters") N(e, `${I(e, r.actors)} se reconnaissent : les Sœurs.`);
+	} else if (r.role === "sisters") M(e, `${I(e, r.actors)} se reconnaissent : les Sœurs.`);
 	else if (r.role === "protector") {
 		if (!i) {
 			let n = R(e, t.targets)[0];
-			w(e.config.variants.repeatProtection || n.id !== e.lastProtection, "Le Salvateur a déjà protégé cette personne la nuit précédente."), e.protection = n.id, N(e, `${n.name} est protégé cette nuit.`);
+			w(e.config.variants.repeatProtection || n.id !== e.lastProtection, "Le Salvateur a déjà protégé cette personne la nuit précédente."), e.protection = n.id, M(e, `${n.name} est protégé cette nuit.`);
 		}
 	} else if (r.role === "seer") {
 		if (!i) {
 			let r = R(e, t.targets)[0];
-			w(r.id !== a.id, "La Voyante ne se choisit pas elle-même."), N(e, `${a.name} examine ${r.name} : ${n[r.role].name}, camp ${r.camp === "wolves" ? "Loups" : r.camp === "solo" ? "Solitaire" : "Village"}${r.infected ? " (infecté)" : ""}.`);
+			w(r.id !== a.id, "La Voyante ne se choisit pas elle-même."), M(e, `${a.name} examine ${r.name} : ${n[r.role].name}, camp ${r.camp === "wolves" ? "Loups" : r.camp === "solo" ? "Solitaire" : "Village"}${r.infected ? " (infecté)" : ""}.`);
 		}
 	} else if (r.role === "fox") {
 		if (!i) {
-			let n = R(e, t.targets)[0], i = [n, ...re(e, n.id)], o = i.some(j);
-			!o && !r.borrowed && (a.power = !1), N(e, `${a.name} sonde ${[...new Set(i.map((e) => e.name))].join(", ")} : ${o ? "au moins un Loup" : "aucun Loup — pouvoir du Renard perdu"}.`);
+			let n = R(e, t.targets)[0], i = [n, ...re(e, n.id)], o = i.some(A);
+			!o && !r.borrowed && (a.power = !1), M(e, `${a.name} sonde ${[...new Set(i.map((e) => e.name))].join(", ")} : ${o ? "au moins un Loup" : "aucun Loup — pouvoir du Renard perdu"}.`);
 		}
 	} else if (r.role === "wolf") {
 		if (!i) {
 			let n = R(e, t.targets)[0];
-			w(!j(n), "La meute ne peut pas attaquer un autre Loup."), e.wolfTarget = n.id, N(e, `La meute désigne ${n.name}.`);
+			w(!A(n), "La meute ne peut pas attaquer un autre Loup."), e.wolfTarget = n.id, M(e, `La meute désigne ${n.name}.`);
 		}
-	} else if (r.role === "infect") w(i || t.infect === !0, "Choisis infecter ou aucune action."), e.infectChoice = !i, i || N(e, `Infection demandée pour ${A(e, e.wolfTarget).name}, sous réserve des protections.`);
+	} else if (r.role === "infect") w(i || t.infect === !0, "Choisis infecter ou aucune action."), e.infectChoice = !i, i || M(e, `Infection demandée pour ${k(e, e.wolfTarget).name}, sous réserve des protections.`);
 	else if (r.role === "whitewolf") {
 		if (!i) {
 			let n = R(e, t.targets)[0];
-			w(j(n) && n.id !== a.id, "Le Loup Blanc doit choisir un autre Loup."), e.whiteTarget = n.id, N(e, `Le Loup Blanc désigne ${n.name}.`);
+			w(A(n) && n.id !== a.id, "Le Loup Blanc doit choisir un autre Loup."), e.whiteTarget = n.id, M(e, `Le Loup Blanc désigne ${n.name}.`);
 		}
 	} else if (r.role === "witch") {
 		if (!i) {
 			let n = t.life === !0, r = R(e, t.targets ?? [], 0, 1);
-			w(n || r.length, "Choisis une potion ou confirme « Aucune action »."), w(!(n && r.length) || e.config.variants.doublePotion, "La variante choisie interdit deux potions la même nuit."), n && (w(e.potions.life, "La potion de vie est déjà utilisée."), w(e.wolfTarget, "La meute n’a désigné personne."), e.potions.life = !1, e.witchSave = !0, N(e, `Potion de vie utilisée sur ${A(e, e.wolfTarget).name}.`)), r.length && (w(e.potions.death, "La potion de mort est déjà utilisée."), w(r[0].id !== e.wolfTarget, "La potion de mort vise un autre joueur que la victime des Loups."), e.potions.death = !1, e.poison = r[0].id, N(e, `Potion de mort utilisée sur ${r[0].name}.`));
+			w(n || r.length, "Choisis une potion ou confirme « Aucune action »."), w(!(n && r.length) || e.config.variants.doublePotion, "La variante choisie interdit deux potions la même nuit."), n && (w(e.potions.life, "La potion de vie est déjà utilisée."), w(e.wolfTarget, "La meute n’a désigné personne."), e.potions.life = !1, e.witchSave = !0, M(e, `Potion de vie utilisée sur ${k(e, e.wolfTarget).name}.`)), r.length && (w(e.potions.death, "La potion de mort est déjà utilisée."), w(r[0].id !== e.wolfTarget, "La potion de mort vise un autre joueur que la victime des Loups."), e.potions.death = !1, e.poison = r[0].id, M(e, `Potion de mort utilisée sur ${r[0].name}.`));
 		}
 	} else if (r.role === "piper" && !i) {
 		let n = R(e, t.targets)[0];
-		w(n.id !== a.id && !n.charmed, "Choisis un autre joueur qui n’est pas déjà charmé."), n.charmed = !0, N(e, `${n.name} est charmé. Charmés vivants : ${e.players.filter((e) => e.alive && e.charmed).map((e) => e.name).join(", ")}.`);
+		w(n.id !== a.id && !n.charmed, "Choisis un autre joueur qui n’est pas déjà charmé."), n.charmed = !0, M(e, `${n.name} est charmé. Charmés vivants : ${e.players.filter((e) => e.alive && e.charmed).map((e) => e.name).join(", ")}.`);
 	}
-	i && N(e, `${n[r.role].name} : aucune action confirmée.`), e.choices[r.key] = C(t), e.cursor++, V(e), e.checkpoints[e.cursor] = P(e);
+	i && M(e, `${n[r.role].name} : aucune action confirmée.`), e.choices[r.key] = C(t), e.cursor++, V(e), e.checkpoints[e.cursor] = N(e);
 }
 function le(t, i) {
 	let o = T(C(t));
-	if (w(typeof i.type == "string", "Action inconnue."), i.type === "notifyLovers") return w(o.phase === "night" && o.loversPending && o.cupidDone && o.lovers.length === 2, "Valide d’abord les deux amoureux pendant la nuit."), w(o.lovers.every((e) => A(o, e).alive), "Les deux amoureux doivent être vivants."), w(!o.loversSignal || Date.now() - o.loversSignal.at >= 5e3, "Attends quelques secondes avant de renvoyer le signal."), o.loversSignal = {
+	if (w(typeof i.type == "string", "Action inconnue."), i.type === "notifyLovers") return w(o.phase === "night" && o.loversPending && o.cupidDone && o.lovers.length === 2, "Valide d’abord les deux amoureux pendant la nuit."), w(o.lovers.every((e) => k(o, e).alive), "Les deux amoureux doivent être vivants."), w(!o.loversSignal || Date.now() - o.loversSignal.at >= 5e3, "Attends quelques secondes avant de renvoyer le signal."), o.loversSignal = {
 		id: crypto.randomUUID(),
 		at: Date.now(),
 		targets: [...o.lovers]
-	}, N(o, "Signal privé envoyé aux amoureux."), o;
+	}, M(o, "Signal privé envoyé aux amoureux."), o;
 	if (i.type === "undo") {
 		w(o.undo.length, "Aucune action à annuler.");
 		let e = o.undo.pop();
-		return o = ee(o, e), N(o, "La dernière action a été annulée ; état précédent restauré.", "Correction"), o;
+		return o = P(o, e), M(o, "La dernière action a été annulée ; état précédent restauré.", "Correction"), o;
 	}
 	if (i.type === "rewind") {
 		w(o.phase === "night", "Le retour à une étape est disponible pendant la nuit."), w(Number.isInteger(i.index) && Number(i.index) >= 0 && Number(i.index) < o.cursor, "Étape précédente introuvable.");
 		let e = Number(i.index);
-		return w(o.checkpoints[e], "Cette étape ne peut pas être restaurée."), o = ee(o, o.checkpoints[e]), o.undo = [], N(o, "Retour à une étape nocturne : les choix suivants ont été annulés.", "Correction"), V(o), o;
+		return w(o.checkpoints[e], "Cette étape ne peut pas être restaurée."), o = P(o, o.checkpoints[e]), o.undo = [], M(o, "Retour à une étape nocturne : les choix suivants ont été annulés.", "Correction"), V(o), o;
 	}
-	let s = P(o, !0), c = (...e) => w(e.includes(o.phase), "Cette action est impossible à ce moment de la partie.");
+	let s = N(o, !0), c = (...e) => w(e.includes(o.phase), "Cette action est impossible à ce moment de la partie.");
 	if (i.type === "config") {
 		if (c("lobby", "configuration"), i.expected !== void 0 && (w(Number.isInteger(i.expected) && Number(i.expected) >= 5 && Number(i.expected) <= 20, "Choisis entre 5 et 20 joueurs."), o.expected = Number(i.expected)), i.counts !== void 0) {
 			w(typeof i.counts == "object" && i.counts !== null && !Array.isArray(i.counts), "Composition invalide.");
@@ -1074,15 +1074,15 @@ function le(t, i) {
 			for (let [e, t] of Object.entries(i.variants)) w(e in a && typeof t == "boolean", "Option inconnue."), o.config.variants[e] = t;
 		}
 		i.order !== void 0 && (w(Array.isArray(i.order) && i.order.length === r.length && new Set(i.order).size === r.length && i.order.every((e) => r.includes(e)), "L’ordre doit contenir chaque appel une seule fois."), o.config.order = i.order), i.seatsConfirmed !== void 0 && (o.config.seatsConfirmed = i.seatsConfirmed === !0), i.actorRoles !== void 0 && (w(Array.isArray(i.actorRoles) && i.actorRoles.length <= 3, "Le Comédien reçoit 3 rôles."), o.config.actorRoles = i.actorRoles.map(L)), i.actorMode !== void 0 && (w(i.actorMode === "reserved" || i.actorMode === "free", "Mode du Comédien inconnu."), o.config.actorMode = i.actorMode);
-	} else if (i.type === "seats") c("lobby", "configuration"), w(Array.isArray(i.ids) && i.ids.length === o.players.length && new Set(i.ids).size === o.players.length, "Ordre des places invalide."), o.players = i.ids.map((e) => A(o, e)), o.config.seatsConfirmed = !1;
+	} else if (i.type === "seats") c("lobby", "configuration"), w(Array.isArray(i.ids) && i.ids.length === o.players.length && new Set(i.ids).size === o.players.length, "Ordre des places invalide."), o.players = i.ids.map((e) => k(o, e)), o.config.seatsConfirmed = !1;
 	else if (i.type === "rename") {
 		c("lobby", "configuration");
-		let e = A(o, i.id), t = k(i.name);
-		w(!o.players.some((n) => n.id !== e.id && n.name.toLocaleLowerCase("fr") === t.toLocaleLowerCase("fr")), "Ce pseudo est déjà utilisé."), N(o, `${e.name} devient ${t}.`, "Salle"), e.name = t;
+		let e = k(o, i.id), t = ee(i.name);
+		w(!o.players.some((n) => n.id !== e.id && n.name.toLocaleLowerCase("fr") === t.toLocaleLowerCase("fr")), "Ce pseudo est déjà utilisé."), M(o, `${e.name} devient ${t}.`, "Salle"), e.name = t;
 	} else if (i.type === "remove") {
 		c("lobby", "configuration");
-		let e = A(o, i.id);
-		o.players = o.players.filter((t) => t.id !== e.id), o.config.seatsConfirmed = !1, N(o, `${e.name} a été retiré de la salle.`, "Salle");
+		let e = k(o, i.id);
+		o.players = o.players.filter((t) => t.id !== e.id), o.config.seatsConfirmed = !1, M(o, `${e.name} a été retiré de la salle.`, "Salle");
 	} else if (i.type === "start") {
 		c("lobby", "configuration");
 		let t = B(o);
@@ -1095,34 +1095,34 @@ function le(t, i) {
 		o.players = o.players.map((e, t) => {
 			let r = D(e.id, e.name);
 			return r.badge = e.badge, z(r, n[t]), r.originalRole = n[t], r;
-		}), o.actorCards = (o.config.counts.actor ?? 0) > 0 ? o.config.actorMode === "free" ? te(o) : [...o.config.actorRoles ?? []] : [], o.actorRole = null, o.monkeyUsed = !1, o.judgeUsed = !1, o.judgeReady = !1, o.secondVote = !1, o.voteTarget = null, o.servantWindow = !1, o.notes = [], o.voteClosed = !1, o.dealId = crypto.randomUUID(), o.phase = "discovery", N(o, "Les cartes ont été distribuées secrètement.", "Distribution"), o.undo = [];
-	} else if (i.type === "sleep" || i.type === "day") i.type === "day" && c("discovery"), c("discovery", "day"), o.phase === "discovery" && w(o.players.every((e) => e.read), "Chaque joueur doit avoir découvert sa carte."), o.villageAwake = !1, o.loversPending = !1, delete o.loversSignal, o.phase = "night", o.night++, o.day = o.night, o.thiefDone = !1, o.wolfTarget = null, o.witchSave = !1, o.poison = null, o.whiteTarget = null, o.infectChoice = !1, o.protection = null, o.steps = [], o.cursor = 0, o.choices = {}, o.pending = [], o.reveal = null, o.announcement = "", o.checkpoints = [], o.actorRole = null, o.notes = [], o.judgeReady = !1, o.secondVote = !1, o.servantWindow = !1, V(o), o.checkpoints[0] = P(o), N(o, "Le village s’endort.");
-	else if (i.type === "loversReady") c("night"), w(o.loversPending, "Les amoureux se sont déjà reconnus."), o.loversPending = !1, delete o.loversSignal, V(o), o.checkpoints[o.cursor] = P(o), N(o, "Les amoureux se sont reconnus et se rendorment.");
+		}), o.actorCards = (o.config.counts.actor ?? 0) > 0 ? o.config.actorMode === "free" ? te(o) : [...o.config.actorRoles ?? []] : [], o.actorRole = null, o.monkeyUsed = !1, o.judgeUsed = !1, o.judgeReady = !1, o.secondVote = !1, o.voteTarget = null, o.servantWindow = !1, o.notes = [], o.voteClosed = !1, o.dealId = crypto.randomUUID(), o.phase = "discovery", M(o, "Les cartes ont été distribuées secrètement.", "Distribution"), o.undo = [];
+	} else if (i.type === "sleep" || i.type === "day") i.type === "day" && c("discovery"), c("discovery", "day"), o.phase === "discovery" && w(o.players.every((e) => e.read), "Chaque joueur doit avoir découvert sa carte."), o.villageAwake = !1, o.loversPending = !1, delete o.loversSignal, o.phase = "night", o.night++, o.day = o.night, o.thiefDone = !1, o.wolfTarget = null, o.witchSave = !1, o.poison = null, o.whiteTarget = null, o.infectChoice = !1, o.protection = null, o.steps = [], o.cursor = 0, o.choices = {}, o.pending = [], o.reveal = null, o.announcement = "", o.checkpoints = [], o.actorRole = null, o.notes = [], o.judgeReady = !1, o.secondVote = !1, o.servantWindow = !1, V(o), o.checkpoints[0] = N(o), M(o, "Le village s’endort.");
+	else if (i.type === "loversReady") c("night"), w(o.loversPending, "Les amoureux se sont déjà reconnus."), o.loversPending = !1, delete o.loversSignal, V(o), o.checkpoints[o.cursor] = N(o), M(o, "Les amoureux se sont reconnus et se rendorment.");
 	else if (i.type === "step") w(!o.loversPending, "Laisse les amoureux se reconnaître."), ce(o, i);
 	else if (i.type === "resolveNight") c("night"), w(!o.loversPending, "Laisse les amoureux se reconnaître."), w(o.cursor === o.steps.length, "Valide chaque étape ou confirme qu’aucune action n’a été faite."), oe(o);
 	else if (i.type === "interrupt") {
 		c("resolution");
 		let e = o.interrupts[0];
 		w(e, "Aucune conséquence à résoudre.");
-		let t = A(o, e.id);
+		let t = k(o, e.id);
 		if (o.servantWindow = !1, e.kind === "hunter") {
 			let e = i.none === !0 ? null : R(o, i.targets)[0];
-			o.villageAwake = !0, F(o, "#ffffff"), t.shot = !0, o.interrupts.shift(), e ? H(o, e.id, "hunter") : N(o, `${t.name} : aucun tir confirmé par le narrateur.`, "Conséquence");
+			o.villageAwake = !0, F(o, "#ffffff"), t.shot = !0, o.interrupts.shift(), e ? H(o, e.id, "hunter") : M(o, `${t.name} : aucun tir confirmé par le narrateur.`, "Conséquence");
 		} else if (e.kind === "colossus") {
 			let e = i.none === !0 ? null : R(o, i.targets)[0];
-			o.villageAwake = !0, F(o, "#ffffff"), o.interrupts.shift(), o.servantWindow = !1, e ? j(e) ? (N(o, `${t.name}, le Colosse, désigne ${e.name} : c’est un Loup, il l’emporte avec lui.`, "Conséquence"), H(o, e.id, "colossus")) : N(o, `${t.name}, le Colosse, désigne ${e.name} : ce n’est pas un Loup, le Colosse meurt seul.`, "Conséquence") : N(o, `${t.name}, le Colosse, ne désigne personne.`, "Conséquence");
-		} else o.nextVoters = R(o, i.targets ?? [], 0, o.players.filter((e) => e.alive).length).map((e) => e.id), o.interrupts.shift(), N(o, `Le Bouc Émissaire autorise le prochain vote à : ${o.nextVoters.length ? I(o, o.nextVoters) : "personne"}.`, "Conséquence");
+			o.villageAwake = !0, F(o, "#ffffff"), o.interrupts.shift(), o.servantWindow = !1, e ? A(e) ? (M(o, `${t.name}, le Colosse, désigne ${e.name} : c’est un Loup, il l’emporte avec lui.`, "Conséquence"), H(o, e.id, "colossus")) : M(o, `${t.name}, le Colosse, désigne ${e.name} : ce n’est pas un Loup, le Colosse meurt seul.`, "Conséquence") : M(o, `${t.name}, le Colosse, ne désigne personne.`, "Conséquence");
+		} else o.nextVoters = R(o, i.targets ?? [], 0, o.players.filter((e) => e.alive).length).map((e) => e.id), o.interrupts.shift(), M(o, `Le Bouc Émissaire autorise le prochain vote à : ${o.nextVoters.length ? I(o, o.nextVoters) : "personne"}.`, "Conséquence");
 	} else if (i.type === "voteOpen") c("day"), w(o.night > 0, "Commence par la première nuit."), w(!o.voteClosed, "Le vote de ce jour est terminé."), o.phase = "vote", o.judgeReady = !1, o.secondVote = !1;
 	else if (i.type === "voteCancel") c("vote"), w(!o.secondVote, "Le second vote est immédiat."), o.phase = "day";
 	else if (i.type === "vote") {
 		c("vote"), o.pending = [], o.reveal = null;
 		let e = null;
 		if (i.mode === "tie") {
-			let t = o.players.find((e) => M(e, "scapegoat"));
+			let t = o.players.find((e) => j(e, "scapegoat"));
 			if (t && o.config.variants.scapegoatTie) e = t;
 			else throw new S("Aucun Bouc Émissaire actif : relance le vote, ne tue personne ou départage manuellement.");
-		} else i.mode === "none" ? N(o, "Le vote n’élimine personne.") : e = A(o, i.id, !0);
-		if (o.voters !== null && o.voters.filter((e) => A(o, e).alive && !A(o, e).graced).length === 0 && w(i.mode === "none", "Aucun joueur n’a le droit de voter : personne ne peut être éliminé par ce vote."), e && (e.role === "idiot" && e.power && !e.graced && i.mode !== "tie" ? (e.graced = !0, o.reveal = {
+		} else i.mode === "none" ? M(o, "Le vote n’élimine personne.") : e = k(o, i.id, !0);
+		if (o.voters !== null && o.voters.filter((e) => k(o, e).alive && !k(o, e).graced).length === 0 && w(i.mode === "none", "Aucun joueur n’a le droit de voter : personne ne peut être éliminé par ce vote."), e && (e.role === "idiot" && e.power && !e.graced && i.mode !== "tie" ? (e.graced = !0, o.reveal = {
 			id: crypto.randomUUID(),
 			at: 0,
 			grace: !0,
@@ -1133,7 +1133,7 @@ function le(t, i) {
 				camp: e.camp,
 				reason: "gracié — perd son droit de vote"
 			}]
-		}, N(o, `${e.name}, l’Idiot, est gracié et perd son droit de vote. Le narrateur doit révéler son rôle.`)) : (H(o, e.id, i.mode === "tie" ? "tie" : "vote"), e.alive || (o.voteTarget = e.id, o.judgeReady = !o.judgeUsed && !o.secondVote, o.servantWindow = o.players.some((t) => M(t, "servant") && t.id !== e.id)))), o.voteClosed = !0, o.votes++, o.votes === 1) for (let e of o.players) e.alive && e.role === "angel" && e.camp === "solo" && (z(e, "villager"), N(o, `${e.name}, l’Ange, devient Villageois après le premier vote.`, "Transformation"));
+		}, M(o, `${e.name}, l’Idiot, est gracié et perd son droit de vote. Le narrateur doit révéler son rôle.`)) : (H(o, e.id, i.mode === "tie" ? "tie" : "vote"), e.alive || (o.voteTarget = e.id, o.judgeReady = !o.judgeUsed && !o.secondVote, o.servantWindow = o.players.some((t) => j(t, "servant") && t.id !== e.id)))), o.voteClosed = !0, o.votes++, o.votes === 1) for (let e of o.players) e.alive && e.role === "angel" && e.camp === "solo" && (z(e, "villager"), M(o, `${e.name}, l’Ange, devient Villageois après le premier vote.`, "Transformation"));
 		e && o.pending.some((t) => t.id === e?.id) || (o.judgeReady = !1, o.servantWindow = !1), o.secondVote = !1, o.voters = null, o.phase = "resolution", o.resolutionSource = "vote";
 	} else if (i.type === "reveal") {
 		c("resolution"), w(!o.interrupts.length, "Résous d’abord les conséquences de mort."), w(o.pending.length || o.reveal?.grace, "Il n’y a aucune carte à révéler.");
@@ -1144,47 +1144,47 @@ function le(t, i) {
 			deaths: e,
 			...o.reveal?.grace ? { grace: !0 } : {}
 		};
-		for (let t of e) t.hidden || (A(o, t.id).publicRole = t.role);
-		o.servantWindow = !1, o.phase = "reveal", F(o, "#211317"), N(o, "Le narrateur révèle les cartes.", "Révélation");
+		for (let t of e) t.hidden || (k(o, t.id).publicRole = t.role);
+		o.servantWindow = !1, o.phase = "reveal", F(o, "#211317"), M(o, "Le narrateur révèle les cartes.", "Révélation");
 	} else if (i.type === "wake") {
 		c("resolution", "reveal"), w(!o.interrupts.length, "Résous d’abord les conséquences de mort."), w(!o.pending.length || o.phase === "reveal", "Révèle d’abord les morts."), w(!o.reveal?.grace || o.phase === "reveal", "Révèle d’abord la grâce de l’Idiot.");
 		let e = o.resolutionSource === "night";
 		o.servantWindow = !1, o.judgeReady = !1, o.pending = [], o.reveal = null, e ? (se(o), o.choices = {}) : (o.phase = "day", F(o, "#ffffff"));
 	} else if (i.type === "servant") {
 		c("resolution"), w(o.resolutionSource === "vote" && o.servantWindow, "La Servante ne peut se dévoiler que juste après un vote, avant la révélation.");
-		let e = o.players.find((e) => M(e, "servant"));
+		let e = o.players.find((e) => j(e, "servant"));
 		w(e, "Aucune Servante Dévouée active.");
 		let t = o.pending.find((e) => e.id === o.voteTarget);
 		w(t && !t.hidden, "Le joueur éliminé par le vote est introuvable.");
-		let r = A(o, t.id);
+		let r = k(o, t.id);
 		w(r.id !== e.id, "La Servante ne peut pas prendre son propre rôle.");
 		let i = r.power;
-		z(e, r.role), e.camp = r.camp, e.power = i, e.elderHits = r.elderHits, e.shot = r.shot, e.infected = r.infected, e.role === "angel" && o.votes > 0 && z(e, "villager"), t.hidden = !0, t.takenBy = e.name, o.interrupts = o.interrupts.filter((e) => e.id !== r.id), o.servantWindow = !1, N(o, `${e.name}, la Servante Dévouée, se dévoile et prend le rôle de ${r.name} : ${n[e.role].name} (camp ${e.camp === "wolves" ? "Loups" : e.camp === "solo" ? "Solitaire" : "Village"}). ${r.name} meurt sans que son rôle soit révélé.`, "Servante");
-	} else if (i.type === "judge") c("day", "resolution", "reveal"), w(o.judgeReady && !o.judgeUsed, "Le Juge Bègue ne peut agir que juste après une élimination par le vote, une seule fois."), w(o.players.some((e) => M(e, "judge")), "Aucun Juge Bègue vivant et actif."), w(!o.interrupts.length, "Résous d’abord les conséquences de mort."), o.phase === "resolution" && w(!o.pending.length && !o.reveal?.grace, "Révèle d’abord le joueur éliminé."), o.pending = [], o.reveal = null, o.judgeUsed = !0, o.judgeReady = !1, o.servantWindow = !1, o.secondVote = !0, o.phase = "vote", F(o, "#ffffff"), N(o, "Le Juge Bègue fait son signe : second vote immédiat, sans débat.", "Juge");
+		z(e, r.role), e.camp = r.camp, e.power = i, e.elderHits = r.elderHits, e.shot = r.shot, e.infected = r.infected, e.role === "angel" && o.votes > 0 && z(e, "villager"), t.hidden = !0, t.takenBy = e.name, o.interrupts = o.interrupts.filter((e) => e.id !== r.id), o.servantWindow = !1, M(o, `${e.name}, la Servante Dévouée, se dévoile et prend le rôle de ${r.name} : ${n[e.role].name} (camp ${e.camp === "wolves" ? "Loups" : e.camp === "solo" ? "Solitaire" : "Village"}). ${r.name} meurt sans que son rôle soit révélé.`, "Servante");
+	} else if (i.type === "judge") c("day", "resolution", "reveal"), w(o.judgeReady && !o.judgeUsed, "Le Juge Bègue ne peut agir que juste après une élimination par le vote, une seule fois."), w(o.players.some((e) => j(e, "judge")), "Aucun Juge Bègue vivant et actif."), w(!o.interrupts.length, "Résous d’abord les conséquences de mort."), o.phase === "resolution" && w(!o.pending.length && !o.reveal?.grace, "Révèle d’abord le joueur éliminé."), o.pending = [], o.reveal = null, o.judgeUsed = !0, o.judgeReady = !1, o.servantWindow = !1, o.secondVote = !0, o.phase = "vote", F(o, "#ffffff"), M(o, "Le Juge Bègue fait son signe : second vote immédiat, sans débat.", "Juge");
 	else if (i.type === "continue") {
 		let e = U(o, !0);
-		w(e, "Aucune victoire n’a été détectée."), o.ignoredVictory = e.key, N(o, "Le narrateur poursuit la partie malgré une victoire potentielle.", "Arbitrage");
+		w(e, "Aucune victoire n’a été détectée."), o.ignoredVictory = e.key, M(o, "Le narrateur poursuit la partie malgré une victoire potentielle.", "Arbitrage");
 	} else if (i.type === "win") {
 		w(!o.pending.length && !o.interrupts.length, "Termine les conséquences et les révélations avant d’annoncer la victoire.");
 		let e = U(o, !0);
 		w(e, "Aucune condition de victoire n’est remplie. Corrige les rôles ou les statuts si nécessaire."), o.winner = e, o.phase = "end", o.reveal = null, F(o, "#ffffff");
 		for (let e of o.players) e.publicRole = e.role;
-		N(o, `${e.camp} : ${e.reason}`, "Fin");
+		M(o, `${e.camp} : ${e.reason}`, "Fin");
 	} else if (i.type === "correct") {
 		c("day", "night", "vote", "resolution", "reveal", "discovery");
-		let e = A(o, i.id);
+		let e = k(o, i.id);
 		i.role !== void 0 && z(e, L(i.role)), i.camp !== void 0 && (w([
 			"village",
 			"wolves",
 			"solo"
-		].includes(String(i.camp)), "Camp inconnu."), e.camp = i.camp), i.power !== void 0 && (w(typeof i.power == "boolean", "Statut de pouvoir invalide."), e.power = i.power), i.charmed !== void 0 && (w(typeof i.charmed == "boolean", "Statut de charme invalide."), e.charmed = i.charmed), i.alive === !0 && (e.alive = !0, e.publicRole = null, o.pending = o.pending.filter((t) => t.id !== e.id), o.interrupts = o.interrupts.filter((t) => t.id !== e.id)), i.alive === !1 && e.alive && H(o, e.id, "correction"), o.phase === "night" && (o.steps = [], o.choices = {}, o.cursor = 0, o.checkpoints = [], o.phase = o.pending.length ? "resolution" : "day", F(o, "#ffffff")), o.pending.length && (o.phase = "resolution", o.resolutionSource = "correction"), !e.alive && e.publicRole && (e.publicRole = e.role), o.ignoredVictory = null, ie(o), N(o, `Rôle ou statut corrigé pour ${e.name}. Une nuit en cours est interrompue ; les choix déjà consommés restent dans l’historique.`, "Correction");
+		].includes(String(i.camp)), "Camp inconnu."), e.camp = i.camp), i.power !== void 0 && (w(typeof i.power == "boolean", "Statut de pouvoir invalide."), e.power = i.power), i.charmed !== void 0 && (w(typeof i.charmed == "boolean", "Statut de charme invalide."), e.charmed = i.charmed), i.alive === !0 && (e.alive = !0, e.publicRole = null, o.pending = o.pending.filter((t) => t.id !== e.id), o.interrupts = o.interrupts.filter((t) => t.id !== e.id)), i.alive === !1 && e.alive && H(o, e.id, "correction"), o.phase === "night" && (o.steps = [], o.choices = {}, o.cursor = 0, o.checkpoints = [], o.phase = o.pending.length ? "resolution" : "day", F(o, "#ffffff")), o.pending.length && (o.phase = "resolution", o.resolutionSource = "correction"), !e.alive && e.publicRole && (e.publicRole = e.role), o.ignoredVictory = null, ie(o), M(o, `Rôle ou statut corrigé pour ${e.name}. Une nuit en cours est interrompue ; les choix déjà consommés restent dans l’historique.`, "Correction");
 	} else if (i.type === "restart") {
 		c("end");
 		let e = O(o.code, o.expected);
 		e.config = C(o.config), e.config.seatsConfirmed = !1, e.players = o.players.map((e) => ({
 			...D(e.id, e.name),
 			badge: e.badge
-		})), o = e, N(o, "Nouvelle partie avec les mêmes joueurs. Les cartes seront redistribuées au lancement.", "Salle");
+		})), o = e, M(o, "Nouvelle partie avec les mêmes joueurs. Les cartes seront redistribuées au lancement.", "Salle");
 	} else throw new S("Action inconnue.");
 	return [
 		"config",
@@ -1196,7 +1196,7 @@ function le(t, i) {
 	].includes(i.type) || (o.undo = [...o.undo, s].slice(-20)), o;
 }
 function ue(e, t) {
-	let n = A(e, t);
+	let n = k(e, t);
 	return {
 		...de(e),
 		mode: "player",
@@ -1273,7 +1273,7 @@ function de(e) {
 }
 function et(e) {
 	T(e);
-	let t = e.players.find((e) => M(e, "judge")), n = e.players.find((e) => M(e, "servant"));
+	let t = e.players.find((e) => j(e, "judge")), n = e.players.find((e) => j(e, "servant"));
 	return {
 		...de(e),
 		judgeAvailable: !!t && !!e.judgeReady && !e.judgeUsed && !e.interrupts.length,
@@ -1366,14 +1366,18 @@ async function X(e, t, n) {
 	return !r || !n || !t.auth[n] || t.auth[n].hash !== await q(r) ? null : t.auth[n];
 }
 async function Z(e, t, n, r) {
+	if (e.live) return e.live.limit(t, n, r);
 	let i = Date.now(), a = await e.prepare("INSERT INTO lg_limits (key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END, expires=CASE WHEN expires<? THEN ? ELSE expires END RETURNING count").bind(t, i + r, i, i, i + r).first();
 	return !!a && a.count <= n;
 }
 async function Q(e, t, n, r) {
 	await e.prepare("INSERT INTO lg_presence (session,room_code,player_id,seen_at) VALUES (?,?,?,?) ON CONFLICT(session) DO UPDATE SET seen_at=excluded.seen_at, room_code=excluded.room_code,player_id=excluded.player_id WHERE lg_presence.seen_at<?").bind(n, t, r.playerId, Date.now(), Date.now() - 8e3).run();
 }
+async function ct(e, t) {
+	return [...(await e.prepare("SELECT session,player_id FROM lg_presence WHERE room_code=? AND seen_at>?").bind(t, Date.now() - 3e4).all()).results, ...e.live?.online() ?? []];
+}
 async function $(e, t, n, r) {
-	let i = t.auth[n], a = await e.prepare("SELECT session,player_id FROM lg_presence WHERE room_code=? AND seen_at>?").bind(t.game.code, Date.now() - 3e4).all(), o = [...new Set(a.results.flatMap((e) => e.player_id && t.auth[e.session]?.playerId === e.player_id ? [e.player_id] : []))];
+	let i = t.auth[n], a = await ct(e, t.game.code), o = [...new Set(a.flatMap((e) => e.player_id && t.auth[e.session]?.playerId === e.player_id ? [e.player_id] : []))];
 	return {
 		...i.playerId === null ? et(t.game) : ue(t.game, i.playerId),
 		session: n,
@@ -1382,7 +1386,7 @@ async function $(e, t, n, r) {
 		serverTime: Date.now()
 	};
 }
-async function ct(e, t) {
+async function lt(e, t) {
 	try {
 		let n = new URL(e.url), r = e.headers.get("origin");
 		if (r && r !== n.origin) return G({ error: "Origine non autorisée." }, 403);
@@ -1417,8 +1421,8 @@ async function ct(e, t) {
 			let n = a.expected, r = K();
 			s = K(12);
 			let i = nt(), o = K();
-			for (let a = 0; a < 16; a++) {
-				let a = rt(), c = {
+			for (let a = 0; a < (t.live ? 1 : 16); a++) {
+				let a = t.live?.code ?? rt(), c = {
 					game: O(a, n),
 					pinHash: await q(o + i),
 					longSecret: !0,
@@ -1430,7 +1434,7 @@ async function ct(e, t) {
 					transfers: {},
 					recent: {}
 				};
-				if ((await t.prepare("INSERT OR IGNORE INTO lg_rooms (code,state,revision,updated_at) VALUES (?,?,0,?)").bind(a, JSON.stringify(c), Date.now()).run()).meta.changes) return await Q(t, a, s, c.auth[s]), await t.prepare("DELETE FROM lg_rooms WHERE updated_at<?").bind(Date.now() - W).run(), await t.prepare("DELETE FROM lg_presence WHERE seen_at<?").bind(Date.now() - W).run(), await t.prepare("DELETE FROM lg_limits WHERE expires<?").bind(Date.now()).run(), G({
+				if ((await t.prepare("INSERT OR IGNORE INTO lg_rooms (code,state,revision,updated_at) VALUES (?,?,0,?)").bind(a, JSON.stringify(c), Date.now()).run()).meta.changes) return await Q(t, a, s, c.auth[s]), t.live || (await t.prepare("DELETE FROM lg_rooms WHERE updated_at<?").bind(Date.now() - W).run(), await t.prepare("DELETE FROM lg_presence WHERE seen_at<?").bind(Date.now() - W).run(), await t.prepare("DELETE FROM lg_limits WHERE expires<?").bind(Date.now()).run()), G({
 					...await $(t, c, s, 0),
 					pin: i
 				}, 201, Y(e, s, r));
@@ -1450,7 +1454,7 @@ async function ct(e, t) {
 			let r = JSON.parse(n.state), i = await X(e, r, s);
 			if (o === "join") {
 				if (i && s) return await Q(t, u, s, i), G(await $(t, r, s, n.revision));
-				let o = k(a.name), l = r.game.players.find((e) => e.name.toLocaleLowerCase("fr") === o.toLocaleLowerCase("fr"));
+				let o = ee(a.name), l = r.game.players.find((e) => e.name.toLocaleLowerCase("fr") === o.toLocaleLowerCase("fr"));
 				if (l) {
 					for (let [i, a] of Object.entries(r.auth)) if (a.playerId === l.id && await X(e, r, i)) return await Q(t, u, i, a), G(await $(t, r, i, n.revision));
 					if (!r.transfers[l.id] || r.transfers[l.id] < Date.now()) return G({ error: "Ce pseudo est déjà utilisé. Choisis une variante ou demande au narrateur d’autoriser la reconnexion." }, 409);
@@ -1500,8 +1504,8 @@ async function ct(e, t) {
 						r.transfers[t.id] = Date.now() + 3e5;
 					} else {
 						if (e.type === "start") {
-							let e = await t.prepare("SELECT session,player_id FROM lg_presence WHERE room_code=? AND seen_at>?").bind(u, Date.now() - 3e4).all();
-							if (!r.game.players.every((t) => e.results.some((e) => e.player_id === t.id && r.auth[e.session]?.playerId === t.id))) return G({ error: "Tous les joueurs doivent être connectés pour lancer la partie." }, 409);
+							let e = await ct(t, u);
+							if (!r.game.players.every((t) => e.some((e) => e.player_id === t.id && r.auth[e.session]?.playerId === t.id))) return G({ error: "Tous les joueurs doivent être connectés pour lancer la partie." }, 409);
 						}
 						if (r.game = le(r.game, e), e.type === "remove" && typeof e.id == "string") {
 							delete r.transfers[e.id];
@@ -1521,9 +1525,9 @@ async function ct(e, t) {
 	}
 }
 // selfhost/worker.ts
-var lt = { async fetch(e, t) {
+var ut = { async fetch(e, t) {
 	let n = new URL(e.url);
-	return n.pathname === "/api/werewolf" ? ct(e, t.DB) : n.pathname === "/loup-garou" || n.pathname === "/loup-garou/" ? (n.pathname = "/", t.ASSETS.fetch(new Request(n, e))) : new Response("Introuvable", {
+	return n.pathname === "/api/werewolf" ? lt(e, t.DB) : n.pathname === "/loup-garou" || n.pathname === "/loup-garou/" ? (n.pathname = "/", t.ASSETS.fetch(new Request(n, e))) : new Response("Introuvable", {
 		status: 404,
 		headers: {
 			"Cache-Control": "no-store",
@@ -1531,4 +1535,4 @@ var lt = { async fetch(e, t) {
 		}
 	});
 } };
-export { lt as default };
+export { ut as default };

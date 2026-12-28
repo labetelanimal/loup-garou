@@ -1,5 +1,21 @@
 # Héberger Loup-Garou
 
+## Conseillé : tout sur Cloudflare, en temps réel
+
+Aucun serveur ni base à gérer. Chaque salle est un objet indépendant (Durable Object) qui prévient les téléphones dès que la partie change. Le plan gratuit suffit pour commencer.
+
+**1. Déployer.** Dans Cloudflare, Workers & Pages → créer un Worker depuis le repo GitHub, nommé `loup-garou`, branche `main`. Commande de build : `npm run build`. Commande de déploiement : `npx wrangler deploy`. Aucune variable à ajouter : wrangler.jsonc contient tout. Chaque push sur main redéploie le jeu.
+
+**2. Nom de domaine.** Ajoute le domaine à Cloudflare (plan Free) et remplace les serveurs de noms chez ton vendeur par les deux que Cloudflare indique. Quand le domaine est actif : Worker `loup-garou` → Settings → Domains & Routes → Add → Custom domain, par exemple jeu.exemple.fr.
+
+**Quotas.** Le plan gratuit compte 100 000 requêtes Workers et 100 000 requêtes Durable Objects par jour, remises à zéro à minuit UTC ; au-delà, le jeu s’arrête jusque-là. Une partie de 2 h à 10 joueurs en consomme quelques centaines. Les pages, images et vidéos ne comptent pas. Avant une grosse promotion, passe au plan Workers Paid.
+
+**Mises à jour.** Un déploiement coupe les connexions une seconde ; les téléphones se reconnectent seuls et les parties continuent. Dans wrangler.jsonc, ne modifie jamais une étape de `migrations` déjà déployée. Une salle est effacée après 7 jours sans action. Si un réseau bloque le temps réel, l’interface actualise la salle toutes les 5 secondes.
+
+**Essayer en local :** `npm ci`, `npm run build`, puis `npx wrangler dev`.
+
+# Autres possibilités
+
 ## Node.js 24 et SQLite
 
 Décompresse le ZIP serveur dans un dossier vide, ou utilise le répertoire standalone du projet complet. Ouvre un terminal dans ce dossier puis exécute :
@@ -53,7 +69,7 @@ GitHub Actions publie l’image à chaque push sur main (`latest`) et à chaque 
 
 PUBLIC_ORIGIN doit être l’adresse exacte ouverte par les joueurs. Le volume /app/data conserve les parties. Une seule instance par volume. Derrière un relais, vois « Relais HTTPS » pour TRUSTED_PROXY_IP : c’est l’adresse du relais vue depuis le conteneur.
 
-## Interface sur Cloudflare, serveur de jeu sur Docker
+## Interface sur Cloudflare, serveur de jeu sur Docker (sans temps réel)
 
 Les joueurs ouvrent uniquement l’adresse Cloudflare. Cloudflare sert les pages, images et vidéos, et relaie /api/werewolf vers ton serveur. Le moteur et la base restent sur ton serveur.
 
@@ -61,7 +77,7 @@ Les joueurs ouvrent uniquement l’adresse Cloudflare. Cloudflare sert les pages
 
     openssl rand -hex 32
 
-**2. Cloudflare.** Workers & Pages → créer un Worker depuis le repo GitHub, nommé `loup-garou`. Commande de build : `npm run build`. Commande de déploiement : `npx wrangler deploy`. Le fichier wrangler.jsonc à la racine contient le reste. Puis, dans Settings → Variables and Secrets du Worker (pas dans les variables de build) :
+**2. Cloudflare.** Workers & Pages → créer un Worker depuis le repo GitHub, nommé `loup-garou-relais`. Commande de build : `npm run build`. Commande de déploiement : `npx wrangler deploy --config cloudflare/relais.wrangler.jsonc`. Puis, dans Settings → Variables and Secrets du Worker (pas dans les variables de build) :
 
 - `BACKEND_URL` (texte) : adresse HTTPS de ton serveur, par exemple https://api-jeu.exemple.fr. Un nom de domaine, pas une adresse IP.
 - `RELAY_SECRET` (secret) : la valeur de l’étape 1.
@@ -69,7 +85,7 @@ Les joueurs ouvrent uniquement l’adresse Cloudflare. Cloudflare sert les pages
 
 **3. Serveur Docker.** Copie docker-compose.yml sur le serveur, avec un fichier .env à côté :
 
-    PUBLIC_ORIGIN=https://loup-garou.TON-COMPTE.workers.dev
+    PUBLIC_ORIGIN=https://loup-garou-relais.TON-COMPTE.workers.dev
     RELAY_SECRET=la-valeur-de-l-etape-1
 
 Puis `docker compose up -d`. PUBLIC_ORIGIN est l’adresse Cloudflare ouverte par les joueurs, sans barre finale, et non celle du serveur. Avec un domaine personnalisé sur le Worker, mets ce domaine.
@@ -85,7 +101,9 @@ Avec RELAY_SECRET, le serveur refuse toute demande d’API qui ne vient pas du W
 
 **Dépannage.** « Serveur de jeu non configuré » : variables du Worker absentes ou invalides. « mal relié à Cloudflare » : les deux secrets diffèrent. « Origine non autorisée » : PUBLIC_ORIGIN n’est pas l’adresse ouverte. « La connexion a été interrompue » dès la création d’une salle : BACKEND_URL ne répond pas.
 
-## Autre possibilité : tout sur Cloudflare (Workers et D1)
+## Ancienne version Cloudflare (Workers et D1, sans temps réel)
+
+Remplacée par la version conseillée en haut de page. Elle consomme beaucoup plus de requêtes.
 
 Utilise le projet complet et une base D1 vide. Depuis la racine :
 

@@ -38,6 +38,7 @@ Avant de distribuer, dans **Joueurs**, compare le numéro de connexion affiché 
 - app/styles, app/home.css, app/narrateur-nuit.css : styles par thème ; app/village.css fixe leur ordre.
 - lib/werewolf : règles, composition, moteur, accès aux salles et données envoyées à chacun.
 - selfhost : sources du serveur Node, du Worker et de l’interface publique. Les fichiers de standalone sont générés.
+- cloudflare : version temps réel (worker.ts, room.ts) et relais vers un serveur Docker (relay.ts).
 - drizzle : migration SQL du jeu. public/media : images et vidéos. docs : règles et composition.
 
 Les tests du serveur utilisent une base temporaire en mémoire. Ne partage jamais un dossier data/ contenant tes parties.

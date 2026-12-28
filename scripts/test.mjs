@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import { rm } from 'node:fs/promises';
-const names = ['werewolf', 'relay'];
+const names = ['werewolf', 'relay', 'live'];
 const outfiles = names.map((name) => `tests/${name}.test.bundle.mjs`);
 try {
   await build({
@@ -9,6 +9,7 @@ try {
     bundle: true,
     format: 'esm',
     platform: 'node',
+    external: ['wrangler'],
     outdir: 'tests',
     outExtension: { '.js': '.bundle.mjs' },
   });

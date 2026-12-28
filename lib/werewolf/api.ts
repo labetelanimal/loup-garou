@@ -10,6 +10,7 @@ import {
   type Action,
   type View,
 } from './engine';
+export type Presence = { session: string; player_id: string | null };
 export interface LgStore {
   prepare(sql: string): {
     bind(...args: unknown[]): {
@@ -17,6 +18,12 @@ export interface LgStore {
       all<T>(): Promise<{ results: T[] }>;
       run(): Promise<{ meta: { changes: number } }>;
     };
+  };
+  /** Temps réel : une base par salle. Le code, les connexions et les quotas viennent de l'hôte. */
+  live?: {
+    code: string;
+    online(): Presence[];
+    limit(key: string, max: number, period: number): Promise<boolean>;
   };
 }
 type Auth = { hash: string; playerId: string | null };
@@ -31,7 +38,7 @@ type Envelope = {
   recent: Record<string, string>;
 };
 type Row = { code: string; state: string; revision: number; updated_at: number };
-const AGE = 7 * 86400000;
+export const AGE = 7 * 86400000;
 const headers = {
   'Cache-Control': 'no-store, private, max-age=0',
   'X-Content-Type-Options': 'nosniff',
@@ -101,6 +108,7 @@ async function authorize(req: Request, e: Envelope, session: string | null) {
   return e.auth[session];
 }
 async function limit(db: LgStore, key: string, max: number, period: number) {
+  if (db.live) return db.live.limit(key, max, period);
   const now = Date.now();
   const row = await db
     .prepare(
@@ -118,15 +126,19 @@ async function heartbeat(db: LgStore, code: string, session: string, auth: Auth)
     .bind(session, code, auth.playerId, Date.now(), Date.now() - 8000)
     .run();
 }
+async function onlineSeats(db: LgStore, code: string) {
+  const recent = await db
+    .prepare('SELECT session,player_id FROM lg_presence WHERE room_code=? AND seen_at>?')
+    .bind(code, Date.now() - 30000)
+    .all<Presence>();
+  return [...recent.results, ...(db.live?.online() ?? [])];
+}
 async function view(db: LgStore, e: Envelope, session: string, revision: number): Promise<View> {
   const auth = e.auth[session];
-  const online = await db
-    .prepare('SELECT session,player_id FROM lg_presence WHERE room_code=? AND seen_at>?')
-    .bind(e.game.code, Date.now() - 30000)
-    .all<{ session: string; player_id: string | null }>();
+  const online = await onlineSeats(db, e.game.code);
   const present = [
     ...new Set(
-      online.results.flatMap((p) =>
+      online.flatMap((p) =>
         p.player_id && e.auth[p.session]?.playerId === p.player_id ? [p.player_id] : [],
       ),
     ),
@@ -138,6 +150,19 @@ async function view(db: LgStore, e: Envelope, session: string, revision: number)
     online: present,
     serverTime: Date.now(),
   };
+}
+/** Vues à pousser aux connexions déjà authentifiées ; null si la place n'existe plus. */
+export async function seatViews(db: LgStore, code: string, sessions: string[]) {
+  const row = await read(db, code);
+  const e: Envelope | null = row && JSON.parse(row.state);
+  return Promise.all(
+    sessions.map(async (session) => {
+      const auth = e?.auth[session];
+      if (!row || !e || !auth) return null;
+      if (auth.playerId && !e.game.players.some((p) => p.id === auth.playerId)) return null;
+      return view(db, e, session, row.revision);
+    }),
+  );
 }
 export async function handleWerewolf(req: Request, db: LgStore): Promise<Response> {
   try {
@@ -187,8 +212,8 @@ export async function handleWerewolf(req: Request, db: LgStore): Promise<Respons
       session = random(12);
       const pin = newSecret();
       const salt = random();
-      for (let attempt = 0; attempt < 16; attempt++) {
-        const code = roomCode();
+      for (let attempt = 0; attempt < (db.live ? 1 : 16); attempt++) {
+        const code = db.live?.code ?? roomCode();
         const game = newRoom(code, expected);
         const e: Envelope = {
           game,
@@ -205,15 +230,17 @@ export async function handleWerewolf(req: Request, db: LgStore): Promise<Respons
           .run();
         if (inserted.meta.changes) {
           await heartbeat(db, code, session, e.auth[session]);
-          await db
-            .prepare('DELETE FROM lg_rooms WHERE updated_at<?')
-            .bind(Date.now() - AGE)
-            .run();
-          await db
-            .prepare('DELETE FROM lg_presence WHERE seen_at<?')
-            .bind(Date.now() - AGE)
-            .run();
-          await db.prepare('DELETE FROM lg_limits WHERE expires<?').bind(Date.now()).run();
+          if (!db.live) {
+            await db
+              .prepare('DELETE FROM lg_rooms WHERE updated_at<?')
+              .bind(Date.now() - AGE)
+              .run();
+            await db
+              .prepare('DELETE FROM lg_presence WHERE seen_at<?')
+              .bind(Date.now() - AGE)
+              .run();
+            await db.prepare('DELETE FROM lg_limits WHERE expires<?').bind(Date.now()).run();
+          }
           return reply({ ...(await view(db, e, session, 0)), pin }, 201, cookieOf(req, session, token));
         }
       }
@@ -344,13 +371,10 @@ export async function handleWerewolf(req: Request, db: LgStore): Promise<Respons
             e.transfers[p.id] = Date.now() + 300000;
           } else {
             if (a.type === 'start') {
-              const presence = await db
-                .prepare('SELECT session,player_id FROM lg_presence WHERE room_code=? AND seen_at>?')
-                .bind(code, Date.now() - 30000)
-                .all<{ session: string; player_id: string }>();
+              const presence = await onlineSeats(db, code);
               if (
                 !e.game.players.every((p) =>
-                  presence.results.some(
+                  presence.some(
                     (q) => q.player_id === p.id && e.auth[q.session]?.playerId === p.id,
                   ),
                 )

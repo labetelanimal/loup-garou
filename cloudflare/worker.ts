@@ -1,65 +1,66 @@
-// Interface sur Cloudflare, moteur et base sur ton serveur Docker.
-// Le navigateur ne parle qu'à Cloudflare : les cookies restent sur le même site.
-type Env = {
-  ASSETS: { fetch(request: Request): Promise<Response> };
-  BACKEND_URL?: string;
-  RELAY_SECRET?: string;
-  POLL_MS?: string;
-};
-// L'interface oublie la place du joueur sur 401, 403 ou 404 : une panne du relais
-// répond donc toujours en 5xx. 502/504 = réessayable, 503 = réglage à corriger.
-const failure = (status: number, error: string) =>
-  Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
+// Le jeu complet sur Cloudflare : pages statiques, et un objet « Room » par salle.
+import { handleWerewolf, roomCode, type LgStore } from '../lib/werewolf/api';
+import type { Env } from './room';
+export { Quota, Room } from './room';
 
-async function relay(request: Request, env: Env, search: string) {
-  if (request.method !== 'GET' && request.method !== 'POST')
-    return failure(405, 'Méthode non autorisée.');
-  let target: URL;
+// Demande sans salle valide : le moteur répond par l'erreur habituelle avant de lire la base.
+const nowhere: LgStore = {
+  prepare() {
+    throw new Error('Aucune salle');
+  },
+};
+async function route(request: Request, env: Env, url: URL): Promise<Response> {
+  const headers = new Headers(request.headers);
+  headers.delete('X-Room-Create');
+  const send = (code: string, body?: string) => {
+    headers.set('X-Room-Code', code);
+    return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(
+      new Request(request.url, { method: request.method, headers, body }),
+    );
+  };
+  if (request.method !== 'POST') {
+    const code = url.searchParams.get('code') ?? '';
+    return request.method === 'GET' && valid(code) ? send(code) : handleWerewolf(request, nowhere);
+  }
+  const raw = await request.text();
+  let body: { operation?: unknown; code?: unknown } | null = null;
   try {
-    target = new URL('/api/werewolf' + search, env.BACKEND_URL);
-  } catch {
-    console.error('BACKEND_URL absent ou invalide.');
-    return failure(503, 'Serveur de jeu non configuré.');
+    body = JSON.parse(raw);
+  } catch {}
+  if (body?.operation === 'create') {
+    headers.set('X-Room-Create', '1');
+    // 503 = code déjà pris (très rare) : on en tire un autre.
+    let response = await send(roomCode(), raw);
+    for (let i = 0; i < 3 && response.status === 503; i++) response = await send(roomCode(), raw);
+    return response;
   }
-  if (!env.RELAY_SECRET) {
-    console.error('RELAY_SECRET absent.');
-    return failure(503, 'Serveur de jeu non configuré.');
-  }
-  // Liste fermée : rien de ce que le navigateur envoie ne peut imiter le relais.
-  const headers = new Headers({
-    'X-Relay-Secret': env.RELAY_SECRET,
-    'X-Relay-Client-IP': request.headers.get('cf-connecting-ip') ?? '',
-  });
-  for (const name of ['cookie', 'origin', 'content-type']) {
-    const value = request.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-  try {
-    const body = request.method === 'POST' ? await request.text() : undefined;
-    const response = await fetch(target, {
-      method: request.method,
-      headers,
-      body,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(9000),
-    });
-    if (!response.headers.get('content-type')?.startsWith('application/json')) {
-      console.error(`Réponse inattendue de ${target.host} : ${response.status}`);
-      return failure(502, 'Serveur de jeu injoignable.');
-    }
-    const result = new Response(response.body, response);
-    result.headers.set('X-Poll-Ms', env.POLL_MS || '2500');
-    return result;
-  } catch (e) {
-    console.error(`Serveur ${target.host} injoignable : ${e}`);
-    return failure(502, 'Serveur de jeu injoignable.');
-  }
+  if (valid(body?.code)) return send(body.code, raw);
+  return handleWerewolf(
+    new Request(request.url, { method: 'POST', headers, body: raw }),
+    nowhere,
+  );
 }
+const valid = (code: unknown): code is string =>
+  typeof code === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(code);
 
 export default {
-  async fetch(request: Request, env: Env) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/werewolf') return relay(request, env, url.search);
+    if (url.pathname === '/api/werewolf') {
+      try {
+        const response = await route(request, env, url);
+        if (response.status === 101) return response;
+        const result = new Response(response.body, response);
+        // Annonce le temps réel. X-Poll-Ms ne sert que si le réseau du joueur le bloque.
+        result.headers.set('X-Live', '1');
+        result.headers.set('X-Poll-Ms', '5000');
+        return result;
+      } catch (e) {
+        console.error(`Salle indisponible : ${e}`);
+        // 502 : l'action a pu passer, l'interface réessaie avec le même identifiant.
+        return Response.json({ error: 'Serveur de jeu injoignable.' }, { status: 502 });
+      }
+    }
     if (url.pathname === '/loup-garou' || url.pathname === '/loup-garou/') {
       url.pathname = '/';
       return env.ASSETS.fetch(new Request(url, request));
@@ -69,4 +70,4 @@ export default {
       headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
     });
   },
-};
+} satisfies ExportedHandler<Env>;

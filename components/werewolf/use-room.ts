@@ -77,8 +77,16 @@ export function useRoom() {
     },
     [accept],
   );
-  // Rythme d'actualisation : 700 ms, ou celui demandé par le relais Cloudflare.
-  const pollMs = useRef(700);
+  // Le serveur annonce le temps réel et, à défaut, le rythme d'actualisation.
+  const server = useRef({ live: false, pollMs: 700 });
+  const poke = useRef(() => {});
+  const noteServer = useCallback((res: Response) => {
+    const asked = Number(res.headers.get('x-poll-ms'));
+    server.current = {
+      live: res.headers.get('x-live') === '1',
+      pollMs: asked >= 700 && asked <= 10000 ? asked : 700,
+    };
+  }, []);
   const refresh = useCallback(
     async (place: Saved, open = false) => {
       const generation = navigation.current;
@@ -88,9 +96,8 @@ export function useRoom() {
           `/api/werewolf?code=${encodeURIComponent(place.code)}&session=${encodeURIComponent(place.session)}`,
           { cache: 'no-store', signal: AbortSignal.timeout(10000) },
         );
-        const asked = Number(res.headers.get('x-poll-ms'));
-        pollMs.current = asked >= 700 && asked <= 10000 ? asked : 700;
         const data = await res.json();
+        noteServer(res);
         if (generation !== navigation.current || attempt !== refreshId.current) return false;
         if (!res.ok) {
           if (res.status === 401 && data.missingCookie) {
@@ -146,7 +153,7 @@ export function useRoom() {
         return false;
       }
     },
-    [accept, remember],
+    [accept, remember, noteServer],
   );
   useEffect(() => {
     const linked = new URLSearchParams(location.search).get('salle')?.toUpperCase();
@@ -159,6 +166,8 @@ export function useRoom() {
 
   // A phone can wake up before its network. Keep one polling loop even when
   // the initial GET failed and no room has been rendered yet.
+  // En temps réel, une connexion ouverte remplace cette boucle. Dès qu'elle tombe, un GET
+  // vérifie d'abord la place (retirée, reprise ailleurs, réseau absent) avant de la rouvrir.
   const active = room ?? restoring;
   useEffect(() => {
     if (!active?.session) return;
@@ -167,23 +176,75 @@ export function useRoom() {
     let failures = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const place = { code: active.code, session: active.session };
+    let socket: WebSocket | null = null;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    let unchecked = false;
+    let refused = 0;
+    const liveReady = () => Boolean(room) && server.current.live && refused < 3;
+    const hangUp = () => {
+      const old = socket;
+      socket = null;
+      clearTimeout(watchdog);
+      old?.close();
+    };
+    const connect = () => {
+      let opened = false;
+      const lost = () => {
+        if (socket !== ws) return;
+        hangUp();
+        // Trois refus de suite : ce réseau bloque le temps réel, on garde l'actualisation.
+        refused = opened ? 0 : refused + 1;
+        unchecked = true;
+        clearTimeout(timer);
+        timer = setTimeout(tick, 200 + Math.random() * 800);
+      };
+      const query = `code=${encodeURIComponent(place.code)}&session=${encodeURIComponent(place.session)}`;
+      const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/werewolf?${query}`);
+      socket = ws;
+      ws.onopen = () => { opened = true; };
+      ws.onclose = lost;
+      ws.onmessage = (event) => {
+        if (socket !== ws) return;
+        clearTimeout(watchdog);
+        // Le serveur a retiré cette place ou fermé la salle : le GET dira pourquoi.
+        if (event.data === 'check') return lost();
+        if (roomRef.current?.session !== place.session) return;
+        accept(JSON.parse(event.data));
+        setError((message) => message.startsWith('Accès à ta place') ? '' : message);
+      };
+      watchdog = setTimeout(lost, 8000);
+      sync = () => {
+        if (ws.readyState === WebSocket.CONNECTING) return;
+        if (ws.readyState !== WebSocket.OPEN) return lost();
+        clearTimeout(watchdog);
+        watchdog = setTimeout(lost, 6000);
+        ws.send('sync');
+      };
+    };
+    let sync = () => {};
+    const beat = setInterval(() => { if (socket && !document.hidden) sync(); }, 25000);
     const tick = async () => {
       clearTimeout(timer);
       const current = ++cycle;
       if (stopped || document.hidden) return;
+      if (socket) return sync();
+      if (liveReady() && !unchecked) return connect();
       if (!busyRef.current) {
         const ok = await refresh(place, !room);
         if (stopped || current !== cycle) return;
         failures = ok ? 0 : failures + 1;
+        if (ok) unchecked = false;
+        if (ok && !socket && liveReady()) return connect();
       }
-      timer = setTimeout(tick, failures ? Math.min(8000, 1000 * 2 ** (failures - 1)) : pollMs.current);
+      timer = setTimeout(tick, failures ? Math.min(8000, 1000 * 2 ** (failures - 1)) : server.current.pollMs);
     };
     const wake = () => {
       document.documentElement.dataset.lgHidden = String(document.hidden);
       void tick();
     };
     const offline = () => setConnected(false);
-    if (room) timer = setTimeout(tick, 700);
+    poke.current = () => void tick();
+    if (room) timer = setTimeout(tick, server.current.live ? 0 : 700);
     else void tick();
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('online', wake);
@@ -192,6 +253,9 @@ export function useRoom() {
     window.addEventListener('offline', offline);
     return () => {
       stopped = true;
+      poke.current = () => {};
+      clearInterval(beat);
+      hangUp();
       refreshId.current++;
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', wake);
@@ -226,6 +290,7 @@ export function useRoom() {
       // Relais sans réponse du serveur : l'action a pu passer, on garde le même identifiant.
       if (res.status === 502 || res.status === 504) throw new DOMException('Relais', 'TimeoutError');
       const next = await res.json();
+      noteServer(res);
       if (navigation.current !== generation) return;
       if (!res.ok) {
         failed.current = null;
@@ -243,6 +308,7 @@ export function useRoom() {
         failed.current = payload;
         setConnected(false);
         setError('La connexion a été interrompue. Tu peux réessayer la même action sans la doubler.');
+        setTimeout(() => poke.current(), 700);
       } else setError(e instanceof Error ? e.message : 'La connexion a été interrompue.');
     } finally {
       busyRef.current = false;
@@ -286,7 +352,10 @@ export function useRoom() {
         body: JSON.stringify({ operation: 'acknowledge', code: r.code, revision: r.revision, ...receipt }),
         signal: AbortSignal.timeout(8000), keepalive: true,
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setTimeout(() => poke.current(), 3000);
+        return;
+      }
       const next = await res.json();
       if (generation === navigation.current && next.session === r.session) {
         clear();
@@ -294,6 +363,7 @@ export function useRoom() {
       }
     } catch {
       if (generation === navigation.current) setConnected(false);
+      setTimeout(() => poke.current(), 700);
     } finally {
       flushing.current = false;
     }
