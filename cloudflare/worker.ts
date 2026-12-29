@@ -1,5 +1,6 @@
 // Le jeu complet sur Cloudflare : pages statiques, et un objet « Room » par salle.
 import { handleWerewolf, roomCode, type LgStore } from '../lib/werewolf/api';
+import { handleContact } from './contact';
 import type { Env } from './room';
 export { Quota, Room } from './room';
 
@@ -61,6 +62,11 @@ export default {
         return Response.json({ error: 'Serveur de jeu injoignable.' }, { status: 502 });
       }
     }
+    if (url.pathname === '/api/contact')
+      return handleContact(request, {
+        send: (mail) => env.EMAIL.send(mail),
+        limit: (key, max, period) => env.QUOTAS.get(env.QUOTAS.idFromName(key)).hit(max, period),
+      });
     if (url.pathname === '/loup-garou' || url.pathname === '/loup-garou/') {
       url.pathname = '/';
       return env.ASSETS.fetch(new Request(url, request));

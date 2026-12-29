@@ -8,6 +8,13 @@ Aucun serveur ni base à gérer. Chaque salle est un objet indépendant (Durable
 
 **2. Nom de domaine.** Ajoute le domaine à Cloudflare (plan Free) et remplace les serveurs de noms chez ton vendeur par les deux que Cloudflare indique. Quand le domaine est actif : Worker `loup-garou` → Settings → Domains & Routes → Add → Custom domain, par exemple jeu.exemple.fr.
 
+**3. Formulaire de contact.** Il envoie les messages à l’adresse de lib/contact.ts (info@village-garou.com), gratuitement. Quand le domaine est actif dans Cloudflare, ouvre Email Service :
+
+- Email Sending : ajoute le domaine village-garou.com. Cloudflare crée ses enregistrements sur le sous-domaine cf-bounce ; ta boîte mail actuelle n’est pas touchée.
+- Destination Addresses : ajoute info@village-garou.com, puis clique sur le lien reçu dans cette boîte.
+
+N’active pas la réception Email Routing si ta boîte est chez un autre fournisseur : elle remplacerait ses enregistrements MX. Tant que ces étapes ne sont pas faites, le formulaire affiche une erreur et l’adresse. Limites : 5 messages par heure et par personne, 300 par jour en tout. Ce formulaire ne marche que sur cette version Cloudflare ; ailleurs, l’adresse reste affichée.
+
 **Quotas.** Le plan gratuit compte 100 000 requêtes Workers et 100 000 requêtes Durable Objects par jour, remises à zéro à minuit UTC ; au-delà, le jeu s’arrête jusque-là. Une partie de 2 h à 10 joueurs en consomme quelques centaines. Les pages, images et vidéos ne comptent pas. Avant une grosse promotion, passe au plan Workers Paid.
 
 **Mises à jour.** Un déploiement coupe les connexions une seconde ; les téléphones se reconnectent seuls et les parties continuent. Dans wrangler.jsonc, ne modifie jamais une étape de `migrations` déjà déployée. Une salle est effacée après 7 jours sans action. Si un réseau bloque le temps réel, l’interface actualise la salle toutes les 5 secondes.

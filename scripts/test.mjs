@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import { rm } from 'node:fs/promises';
-const names = ['werewolf', 'relay', 'live'];
+const names = ['werewolf', 'relay', 'live', 'contact'];
 const outfiles = names.map((name) => `tests/${name}.test.bundle.mjs`);
 try {
   await build({

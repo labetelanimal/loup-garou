@@ -5,6 +5,7 @@ export type Env = {
   ASSETS: Fetcher;
   ROOMS: DurableObjectNamespace<Room>;
   QUOTAS: DurableObjectNamespace<Quota>;
+  EMAIL: SendEmail;
 };
 type Seat = { code: string; session: string; playerId: string | null; at: number };
 // L'interface envoie « sync » toutes les 25 s tant que l'écran est allumé.

@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { roleIds, type RoleId, ROLES } from '@/lib/werewolf/roles';
 import { RoleCard, RoleHelp } from './cards';
 import { Counter } from './configurator';
+import { ContactFooter } from './contact';
 
 const stories = [
   ['triche-v27', 'Triche au village'],
@@ -171,6 +172,7 @@ export function Entrance({ api }: { api: RoomApi }) {
                 <LockKeyhole size={14} /> Reprendre la narration
               </button>
             </div>
+            <ContactFooter />
           </>
         ) : (
           <form onSubmit={submit} className="gate-form" key={mode}>

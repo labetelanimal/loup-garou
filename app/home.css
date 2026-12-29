@@ -317,3 +317,61 @@ body:has(.v-entry-mode) {
     padding: 15px;
   }
 }
+.gate-footer {
+  display: flex;
+  justify-content: center;
+}
+.gate-footer .v-link {
+  min-height: 40px;
+  font-size: clamp(12px, 3.55vw, 14px);
+  gap: 5px;
+}
+.contact-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.contact-dialog form {
+  display: grid;
+  gap: 13px;
+}
+.contact-dialog label {
+  font-weight: 700;
+}
+.contact-dialog .v-input {
+  margin-top: 5px;
+}
+.contact-dialog textarea.v-input {
+  display: block;
+  height: auto;
+  min-height: 92px;
+  padding: 12px 15px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.contact-dialog .contact-trap {
+  position: absolute;
+  left: -9999px;
+}
+.contact-error {
+  color: var(--red);
+  font-weight: 700;
+}
+.contact-address {
+  text-align: center;
+  font-size: 14px;
+}
+:is(.contact-address, .contact-error) a {
+  color: var(--red);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.contact-sent {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.contact-sent svg {
+  color: var(--red);
+}
