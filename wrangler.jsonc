@@ -17,6 +17,8 @@
       { "name": "QUOTAS", "class_name": "Quota" }
     ]
   },
+  // Formulaire de contact : voir « Formulaire de contact » dans HEBERGEMENT.md.
+  "send_email": [{ "name": "EMAIL" }],
   // Ne jamais modifier une étape déjà déployée : en ajouter une nouvelle.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Quota"] }]
 }
